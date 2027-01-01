@@ -1,4 +1,4 @@
-import { newGame, isTime, isGame, press, pause, resume, settle, timeLeft, isRunning, isStarted, partOf, formatTime } from './clock.js';
+import { newGame, isTime, isGame, press, pause, resume, settle, timeLeft, delayLeft, isRunning, isStarted, isWhite, partOf, corrected, formatTime, MOST } from './clock.js';
 
 const $ = (s) => document.querySelector(s);
 const sides = [0, 1].map((p) => $(`.side[data-player="${p}"]`));
@@ -7,23 +7,37 @@ const PRESETS = [[3, 2], [5, 0], [5, 3], [10, 0], [10, 5], [15, 10], [30, 0], [9
 // The game in parts: how many moves (0: the rest), minutes added when the part begins, extra seconds per move
 const part = (moves, minutes, increment) => ({ moves, minutes, increment });
 const TOURNAMENTS = [
+  ['World Rapid', '15 min, +10 sec', [part(0, 15, 10)]],
+  ['World Blitz', '3 min, +2 sec', [part(0, 3, 2)]],
+  ['Armageddon, World Blitz', 'White 4 min, Black bids for less, +2 sec. Set Black\'s bid below. Black wins if it\'s a draw', [{ ...part(0, 4, 2), black: 3 }]],
+  ['Armageddon, Norway Chess', 'White 10 min, Black 7 min, +1 sec from move 41. Black wins if it\'s a draw', [{ ...part(40, 10, 0), black: 7 }, part(0, 0, 1)]],
   ['World Championship', '120 min for 40 moves, then 30 min, +30 sec from move 41', [part(40, 120, 0), part(0, 30, 30)]],
   ['Classical', '90 min for 40 moves, then 30 min, +30 sec from the start', [part(40, 90, 30), part(0, 30, 30)]],
   ['Long classical', '100 min for 40 moves, 50 min for 20, then 15 min, +30 sec from the start', [part(40, 100, 30), part(20, 50, 30), part(0, 15, 30)]],
 ];
+// How the extra seconds work
+const METHOD_INFO = {
+  fischer: ['Fischer', 'Added for every move, and you keep what you don\'t use'],
+  bronstein: ['Bronstein', 'Given back after every move, but never more than you used'],
+  delay: ['Delay', 'The clock waits this long before it starts counting down'],
+};
 const LOW = 10000; // the last ten seconds
 
 // ---- What is remembered on this device ----
 const KEY = 'chessclock';
-let time = { minutes: [10, 10], increment: 0, advanced: false, parts: structuredClone(TOURNAMENTS[0][2]) }; // minutes: White, Black
+let time = { minutes: [10, 10], increment: 0, method: 'fischer', advanced: false, parts: structuredClone(TOURNAMENTS[0][2]) }; // minutes: White, Black
 let sound = true;
+let own = []; // up to five times saved by the user
 let game;
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
   if (isTime(saved.time)) time = { ...time, ...saved.time, advanced: saved.time.advanced === true };
   sound = saved.sound !== false;
+  if (Array.isArray(saved.own)) own = saved.own.filter((t) => isTime(t) && t.parts && t.method).slice(0, 5);
   // Saved by version 1.1 or older, before a game had parts
   if (saved.game && !saved.game.parts) saved.game.parts = [part(0, 0, saved.game.increment / 1000)];
+  // Saved by version 1.2 or older, before there were several methods
+  if (saved.game) saved.game = { method: 'fischer', spent: 0, bonus: 0, ...saved.game };
   // Closed in the middle of a game: come back paused, at the last saved time
   if (isGame(saved.game)) game = { ...saved.game, since: null };
 } catch { /* first visit, or storage is blocked */ }
@@ -31,7 +45,7 @@ game ||= newGame(time);
 
 function save() {
   const ranOut = settle(game, Date.now());
-  try { localStorage.setItem(KEY, JSON.stringify({ time, sound, game })); } catch { /* storage is blocked */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ time, sound, own, game })); } catch { /* storage is blocked */ }
   if (ranOut) { flagSound(); keepAwake(); draw(); } // the time ran out just now, as we saved
 }
 
@@ -110,9 +124,8 @@ function draw() {
   const now = Date.now();
   const started = isStarted(game);
   const over = game.flagged !== null;
-  // White moves first, so with equal moves it is White's turn
   // Before the start, White is shown on the left if the two times are different
-  const white = started ? (game.moves[0] === game.moves[1] ? game.turn : 1 - game.turn) : game.left[0] !== game.left[1] ? 0 : null;
+  const white = started ? (isWhite(game, 0) ? 0 : 1) : game.left[0] !== game.left[1] ? 0 : null;
   const texts = [0, 1].map((p) => formatTime(timeLeft(game, p, now)));
   const long = texts.some((t) => t.length > 5);
   sides.forEach((el, p) => {
@@ -126,7 +139,9 @@ function draw() {
     }
     const { part: { increment }, end } = partOf(game, p);
     el.classList.toggle('out', game.flagged === p);
-    setText(el.querySelector('.mode'), game.flagged === p ? 'OUT OF TIME' : increment ? `FISCH +${increment}` : '');
+    setText(el.querySelector('.mode'), game.flagged === p ? 'OUT OF TIME' : increment ? modeText(p, increment, now) : '');
+    el.querySelector('.edit').hidden = !started || isRunning(game);
+    el.querySelector('.edit').setAttribute('aria-label', `Correct the ${white === p ? 'White' : 'Black'} time`);
     setText(el.querySelector('.moves'), started ? `Moves: ${game.moves[p]}${end ? `/${end}` : ''}` : '');
     const king = el.querySelector('.king').classList;
     king.toggle('white', white === p);
@@ -142,6 +157,10 @@ function draw() {
   $('#reset').disabled = running || !started;
   $('#sound').classList.toggle('off', !sound);
   $('#sound').setAttribute('aria-pressed', sound);
+}
+function modeText(p, increment, now) {
+  if (game.method === 'delay') return `DELAY ${Math.ceil(delayLeft(game, p, now) / 1000)}`;
+  return game.method === 'bronstein' ? `BRONST ${increment}` : `FISCH +${increment}`;
 }
 function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
 
@@ -200,6 +219,7 @@ $('#reset-ok').onclick = () => { $('#reset-dialog').close(); startOver(); };
 
 // ---- Setting the time ----
 let draft;
+let redraw; // draws the open box again after a change
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
 function stepper(name, unit, get, set) {
@@ -209,7 +229,7 @@ function stepper(name, unit, get, set) {
     const b = document.createElement('button');
     b.textContent = sign;
     b.setAttribute('aria-label', `${name}: ${word}`);
-    const go = () => { set(get() + dir); drawDraft(); };
+    const go = () => { set(get() + dir); redraw(); };
     let timer;
     const stop = () => clearTimeout(timer);
     b.addEventListener('pointerdown', () => { // hold to go faster
@@ -244,41 +264,95 @@ $('#simple').append(
 for (const [min, inc] of PRESETS) {
   const b = document.createElement('button');
   b.innerHTML = `<b>${min} min</b><small>${inc ? `+${inc} sec` : 'no extra'}</small>`;
-  b.onclick = () => { draft.minutes = [min, min]; draft.increment = inc; drawDraft(); };
+  b.onclick = () => { draft.minutes = [min, min]; draft.increment = inc; draft.method = 'fischer'; drawDraft(); };
   $('#presets').append(b);
 }
 
-// Tournament: the game in two or three parts
+// Tournament: the game in one to five parts
 for (const [name, about, parts] of TOURNAMENTS) {
   const b = document.createElement('button');
   b.innerHTML = `<b>${name}</b><small>${about}</small>`;
-  b.onclick = () => { draft.parts = structuredClone(parts); drawParts(); drawDraft(); };
+  b.onclick = () => { draft.parts = structuredClone(parts); draft.method = 'fischer'; drawParts(); drawDraft(); };
   $('#tournaments').append(b);
+}
+// Black's time can have seconds, for Armageddon bids like 2:45. That row shows when it isn't White's time
+function blackRows(part) {
+  const sec = () => Math.round(part.black * 60);
+  const set = (v) => { part.black = clamp(v, 10, 10800) / 60; };
+  const seconds = row('Black, seconds', 'sec', () => sec() % 60, (v) => set(sec() + v - (sec() % 60)));
+  const { update } = seconds.lastChild;
+  seconds.lastChild.update = () => { update(); seconds.hidden = part.black === part.minutes; };
+  return [row('Black', 'min', () => Math.floor(sec() / 60), (v) => set(sec() + (v - Math.floor(sec() / 60)) * 60)), seconds];
 }
 function drawParts() {
   $('#parts').replaceChildren(...draft.parts.map((part, i) => {
     const el = document.createElement('section');
     el.innerHTML = '<div class="part-top"><h3></h3></div>';
-    if (i > 0 && part.moves) {
+    if (i > 0) {
       const remove = document.createElement('button');
       remove.textContent = 'Remove';
-      remove.onclick = () => { draft.parts.splice(i, 1); drawParts(); drawDraft(); };
+      remove.onclick = () => { draft.parts.splice(i, 1); draft.parts.at(-1).moves = 0; drawParts(); drawDraft(); };
       el.firstChild.append(remove);
     }
     if (part.moves) el.append(row('Moves', '', () => part.moves, (v) => { part.moves = clamp(v, 1, 99); }));
+    if (!i) part.black ??= part.minutes;
     el.append(
-      row(i ? 'Added time' : 'Time', 'min', () => part.minutes, (v) => { part.minutes = clamp(v, i ? 0 : 1, i ? 120 : 180); }),
+      row(i ? 'Added time' : 'White', 'min', () => part.minutes, (v) => { part.minutes = clamp(v, i ? 0 : 1, i ? 120 : 180); }),
+      ...(i ? [] : blackRows(part)),
       row('Extra per move', 'sec', () => part.increment, (v) => { part.increment = clamp(v, 0, 60); }),
     );
     return el;
   }));
-  $('#add-part').hidden = draft.parts.length > 2;
+  $('#add-part').hidden = draft.parts.length > 4;
 }
 $('#add-part').onclick = () => {
-  draft.parts.splice(-1, 0, { moves: 20, minutes: 30, increment: draft.parts.at(-2).increment });
+  const last = draft.parts.at(-1);
+  if (draft.parts.length === 1) { // the whole game becomes the first 40 moves
+    last.moves = 40;
+    draft.parts.push({ moves: 0, minutes: 30, increment: last.increment });
+  } else draft.parts.splice(-1, 0, { moves: 20, minutes: 30, increment: draft.parts.at(-2).increment });
   drawParts();
   drawDraft();
 };
+// How the extra seconds work
+for (const [method, [name]] of Object.entries(METHOD_INFO)) {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.dataset.method = method;
+  b.onclick = () => { draft.method = method; drawDraft(); };
+  $('#methods').append(b);
+}
+
+// My times: up to five of your own
+const extraText = (sec, method) => (!sec ? '' : method === 'fischer' ? `, +${sec} sec` : `, ${sec} sec ${METHOD_INFO[method][0]}`);
+const minutesText = (white, black = white) => (white === black ? `${white} min` : `White ${white}, Black ${Number.isInteger(black) ? black : formatTime(black * 60000)} min`);
+function describe({ minutes, increment, advanced, parts, method }) {
+  if (!advanced) return minutesText(...minutes) + extraText(increment, method);
+  const same = parts.every((p) => p.increment === parts[0].increment);
+  return parts.map((p) => `${p.moves ? `${p.moves} moves: ` : ''}${minutesText(p.minutes, p.black)}${same ? '' : extraText(p.increment, method)}`).join(', then ')
+    + (same ? extraText(parts[0].increment, method) : '');
+}
+function drawOwn() {
+  const now = describe(draft);
+  $('#own').replaceChildren(...own.map((t, i) => {
+    const el = document.createElement('div');
+    const use = document.createElement('button');
+    use.textContent = describe(t);
+    use.className = describe(t) === now ? 'use chosen' : 'use';
+    use.onclick = () => { draft = structuredClone(t); drawParts(); drawDraft(); };
+    const remove = document.createElement('button');
+    remove.textContent = 'Remove';
+    remove.className = 'remove';
+    remove.onclick = () => { own.splice(i, 1); save(); drawOwn(); };
+    el.append(use, remove);
+    return el;
+  }));
+  const full = own.length >= 5;
+  $('#save-own').disabled = full || own.some((t) => describe(t) === now);
+  setText($('#save-own'), full ? 'All 5 places are used' : 'Save this time');
+}
+$('#save-own').onclick = () => { own.push(structuredClone(draft)); save(); drawOwn(); };
+
 $('#tab-simple').onclick = () => { draft.advanced = false; drawDraft(); };
 $('#tab-advanced').onclick = () => { draft.advanced = true; drawDraft(); };
 
@@ -287,23 +361,27 @@ function drawDraft() {
   $('#advanced').hidden = !draft.advanced;
   $('#tab-simple').setAttribute('aria-pressed', !draft.advanced);
   $('#tab-advanced').setAttribute('aria-pressed', draft.advanced);
-  document.querySelectorAll('.stepper').forEach((el) => el.update());
+  document.querySelectorAll('#time-dialog .stepper').forEach((el) => el.update());
+  document.querySelectorAll('#methods button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.method === draft.method));
+  setText($('#method-info'), METHOD_INFO[draft.method][1]);
+  drawOwn();
   [...$('#presets').children].forEach((b, i) => {
     const [min, inc] = PRESETS[i];
-    b.classList.toggle('chosen', draft.minutes.every((m) => m === min) && draft.increment === inc);
+    b.classList.toggle('chosen', draft.minutes.every((m) => m === min) && draft.increment === inc && (!inc || draft.method === 'fischer'));
   });
-  [...$('#tournaments').children].forEach((b, i) => b.classList.toggle('chosen', sameParts(draft.parts, TOURNAMENTS[i][2])));
+  [...$('#tournaments').children].forEach((b, i) => b.classList.toggle('chosen', draft.method === 'fischer' && sameParts(draft.parts, TOURNAMENTS[i][2])));
   let from = 1;
   document.querySelectorAll('#parts h3').forEach((h, i) => {
     const { moves } = draft.parts[i];
-    setText(h, moves ? `Move ${from} to ${from + moves - 1}` : `From move ${from}`);
+    setText(h, moves ? `Move ${from} to ${from + moves - 1}` : i ? `From move ${from}` : 'The whole game');
     from += moves;
   });
 }
 const sameParts = (a, b) => a.length === b.length
-  && a.every((p, i) => p.moves === b[i].moves && p.minutes === b[i].minutes && p.increment === b[i].increment);
+  && a.every((p, i) => p.moves === b[i].moves && p.minutes === b[i].minutes && (p.black ?? p.minutes) === (b[i].black ?? b[i].minutes) && p.increment === b[i].increment);
 $('#settings').onclick = () => {
   draft = structuredClone(time);
+  redraw = drawDraft;
   drawParts();
   drawDraft();
   setText($('#time-ok'), isStarted(game) ? 'Start new game' : 'Use this time');
@@ -312,6 +390,53 @@ $('#settings').onclick = () => {
 };
 $('#time-cancel').onclick = () => $('#time-dialog').close();
 $('#time-ok').onclick = () => { time = draft; $('#time-dialog').close(); startOver(); };
+
+// ---- Correcting a paused game: tap a time ----
+let fix; // { player, switched, moves, time }, see corrected()
+const fixed = () => corrected(game, fix);
+const addTime = (sec) => {
+  const ms = fixed().left[fix.player];
+  fix.time[fix.player] += clamp(ms + sec * 1000, 1000, MOST) - ms;
+};
+const secondsLeft = () => Math.ceil(fixed().left[fix.player] / 1000);
+const timeRow = (name, unit, size, get) => row(name, unit, get, (v) => addTime((v - get()) * size));
+$('#fix-rows').append(
+  timeRow('Hours', 'h', 3600, () => Math.floor(secondsLeft() / 3600)),
+  timeRow('Minutes', 'min', 60, () => Math.floor(secondsLeft() / 60) % 60),
+  timeRow('Seconds', 'sec', 1, () => secondsLeft() % 60),
+  row('Moves', '', () => fixed().moves[fix.player], (v) => {
+    const { moves } = fixed();
+    fix.moves += clamp(v - moves[fix.player], -Math.min(...moves), 999 - Math.max(...moves));
+  }),
+);
+const sideName = (p) => (p ? 'right' : 'left');
+const colour = (g, p) => (isWhite(g, p) ? 'White' : 'Black');
+function drawFix() {
+  const g = fixed();
+  setText($('#fix-title'), `${colour(g, fix.player)}, ${sideName(fix.player)} side`);
+  setText($('#fix-time'), formatTime(g.left[fix.player]));
+  document.querySelectorAll('#fix-dialog .stepper').forEach((el) => el.update());
+  document.querySelectorAll('#fix-turn button').forEach((b, p) => b.setAttribute('aria-pressed', g.turn === p));
+  const other = 1 - game.turn;
+  const given = Math.round(game.bonus / 1000);
+  setText($('#fix-note'), !fix.switched ? ''
+    : !game.moves[other] ? 'White and Black swap sides'
+    : `The last press on the ${sideName(other)} side is taken back${given ? `, with the ${formatTime(given * 1000)} it gave` : ''}`);
+}
+document.querySelectorAll('.edit').forEach((b, player) => {
+  b.onclick = () => {
+    if (isRunning(game) || !isStarted(game)) return;
+    fix = { player, switched: false, moves: 0, time: [0, 0] };
+    redraw = drawFix;
+    drawFix();
+    $('#fix-dialog').showModal();
+    $('#fix-dialog').scrollTop = 0;
+  };
+});
+document.querySelectorAll('#fix-penalty button').forEach((b) => { b.onclick = () => { addTime(Number(b.dataset.sec)); drawFix(); }; });
+document.querySelectorAll('#fix-turn button').forEach((b, p) => { b.onclick = () => { fix.switched = p !== game.turn; drawFix(); }; });
+$('#fix-cancel').onclick = () => $('#fix-dialog').close();
+$('#fix-ok').onclick = () => { game = fixed(); $('#fix-dialog').close(); changed(); };
 
 // ---- Installing as an app ----
 let installPrompt = null; // Chrome and Edge give us their own install box

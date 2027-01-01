@@ -30,19 +30,48 @@ Pause the game before you set the time or start over: those buttons are off whil
 **Simple** is one time for the whole game. Choose one of 8 ready-made times, from 3 to 90 minutes, or set your own:
 
 - **White** and **Black**: 1 to 180 minutes each. They can be different, which is handy for a child against an adult. White is shown on the left until the first press. If the left side presses first, that side is Black and the two times swap places
-- **Extra per move:** 0 to 60 seconds added after every move. The screen then says FISCH, short for Fischer, as on real clocks
+- **Extra per move:** 0 to 60 seconds for every move. As on real clocks, the first move gets them too, so 3 min +2 sec starts at 3.02
 
-**Tournament** splits the game into two or three parts, as in real tournaments. Choose a ready-made one or change it yourself:
+**Tournament** has the official times, and can split the game into up to five parts. Choose a ready-made one or change it yourself:
 
 | Ready-made | Time |
 |---|---|
+| World Rapid | 15 min, with 10 extra seconds per move |
+| World Blitz | 3 min, with 2 extra seconds per move |
+| Armageddon, World Blitz | White has 4 min. Both players write down how little time they would take as Black, at most 4 min, and the lowest bid plays Black with that time. 2 extra seconds per move |
+| Armageddon, Norway Chess | White 10 min, Black 7 min, with 1 extra second per move from move 41 |
 | World Championship | 120 min for 40 moves, then 30 min more, with 30 extra seconds per move only from move 41 |
 | Classical | 90 min for 40 moves, then 30 min more, with 30 extra seconds per move from the start |
 | Long classical | 100 min for 40 moves, 50 min for the next 20, then 15 min, with 30 extra seconds per move from the start |
 
 Every part has its own number of moves, time and extra seconds. The new time is added by itself when a player has made the last move of a part. The screen shows how far they are, like Moves: 12/40. Whoever runs out of time before that has lost.
 
+In Armageddon, Black wins if the game is a draw. Set Black's bid with the minutes and seconds under the ready-made times.
+
+**How the extra seconds work** can be changed for both kinds:
+
+| Method | What happens | The screen says |
+|---|---|---|
+| Fischer | Added for every move, and you keep what you don't use. The normal one | FISCH +5 |
+| Bronstein | Given back after every move, but never more than you used | BRONST 5 |
+| Delay | The clock waits before it starts counting down. Common in the USA | DELAY 5, counting down |
+
+**My times** keeps up to five of your own: set a time and tap **Save this time**.
+
 Hold − or + to go faster.
+
+### Correcting the clock during a game
+
+Pause the game, then tap the time you want to change (the one with the small pencil):
+
+- **1 min extra** and **2 min extra** are for penalties. For a player's first illegal move, the official rules give the *opponent* 2 extra minutes, or 1 minute in blitz. So tap the opponent's time
+- **Hours, minutes and seconds** set the exact time
+- **Moves** corrects the number of moves, for both players at once. It doesn't change the time, also not if it passes move 40
+- **Turn** gives the turn to the other side. The last press is then taken back, with its move and the time it gave. Before anyone has moved, White and Black swap sides instead
+
+Nothing changes until you tap **Save**, and the game stays paused until you press play. A player who ran out of time by mistake can be given time again.
+
+<img src="screenshots/correct.png" width="280" alt="The box for correcting a player's time">
 
 <img src="screenshots/time.png" width="280" alt="The box for setting the time, showing the tournament times"> <img src="screenshots/upright.png" width="420" alt="The clock on an upright iPad">
 

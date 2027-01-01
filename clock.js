@@ -3,12 +3,23 @@
 
 // A game has one or more parts: { moves, minutes, increment }. `moves` is how many
 // moves the part lasts (0: the rest of the game), `minutes` is added when it begins,
-// `increment` is the extra seconds after every move in it.
-export function newGame({ minutes, increment, advanced, parts }) {
+// `increment` is the extra seconds for every move in it, also the first one, as on real clocks.
+// The first part can have `black`: another number of minutes for Black (2.75 is 2:45).
+// How the extra seconds work is the `method`:
+// - fischer: added for every move, and you keep what you don't use
+// - bronstein: given back after every move, but never more than you used
+// - delay: the clock waits that long before it starts counting down
+export const METHODS = ['fischer', 'bronstein', 'delay'];
+export function newGame({ minutes, increment, advanced, parts, method = 'fischer' }) {
+  const all = advanced ? structuredClone(parts) : [{ moves: 0, minutes: 0, increment }];
+  const extra = method === 'delay' ? 0 : all[0].increment * 1000;
   return {
     // ms left for the left and right side. Until the first press we guess that White is on the left
-    left: (advanced ? [parts[0].minutes, parts[0].minutes] : minutes).map((m) => m * 60000),
-    parts: advanced ? structuredClone(parts) : [{ moves: 0, minutes: 0, increment }],
+    left: (advanced ? [parts[0].minutes, parts[0].black ?? parts[0].minutes] : minutes).map((m) => Math.round(m * 60000) + extra),
+    parts: all,
+    method,
+    spent: 0, // ms used on the move being played
+    bonus: 0, // ms the last press gave, so that press can be taken back
     moves: [0, 0],
     turn: null, // 0 or 1: whose time runs, null before the first press
     since: null, // when the running stretch began, null when paused
@@ -21,11 +32,13 @@ const isMs = (n) => Number.isFinite(n) && n >= 0;
 const isPlayer = (p) => p === null || p === 0 || p === 1;
 const isPair = (a, ok) => Array.isArray(a) && a.length === 2 && a.every(ok);
 // Only the last part lasts the rest of the game
-const isParts = (a) => Array.isArray(a) && a.length > 0 && a.every((p, i) => !!p && isMs(p.minutes) && isMs(p.increment)
+const isParts = (a) => Array.isArray(a) && a.length > 0 && a.every((p, i) => !!p && isMs(p.minutes) && isMs(p.increment) && (p.black === undefined || (isMs(p.black) && p.black > 0))
   && Number.isInteger(p.moves) && (i === a.length - 1 ? p.moves === 0 : p.moves > 0));
 export const isTime = (t) => !!t && isPair(t.minutes, (m) => m >= 1 && m <= 180 && Number.isInteger(m)) && isMs(t.increment)
-  && (t.parts === undefined || (isParts(t.parts) && t.parts.length > 1 && t.parts[0].minutes >= 1));
-export const isGame = (g) => !!g && isPair(g.left, isMs) && isPair(g.moves, isMs) && isParts(g.parts) && isPlayer(g.turn) && isPlayer(g.flagged);
+  && (t.method === undefined || METHODS.includes(t.method))
+  && (t.parts === undefined || (isParts(t.parts) && t.parts[0].minutes >= 1));
+export const isGame = (g) => !!g && isPair(g.left, isMs) && isPair(g.moves, isMs) && isParts(g.parts) && METHODS.includes(g.method) && isMs(g.spent) && isMs(g.bonus)
+  && isPlayer(g.turn) && isPlayer(g.flagged);
 
 export const isRunning = (g) => g.since !== null;
 export const isStarted = (g) => g.turn !== null;
@@ -40,15 +53,27 @@ export function partOf(g, player) {
   }
 }
 
+const sinceLast = (g, now) => (isRunning(g) ? Math.max(0, now - g.since) : 0);
+
+// With the delay method: ms until the time starts counting down for this player
+export function delayLeft(g, player, now) {
+  if (g.method !== 'delay') return 0;
+  const used = g.turn === player ? g.spent + sinceLast(g, now) : 0;
+  return Math.max(0, partOf(g, player).part.increment * 1000 - used);
+}
+
 export function timeLeft(g, player, now) {
-  const used = isRunning(g) && g.turn === player ? Math.max(0, now - g.since) : 0;
-  return Math.max(0, g.left[player] - used);
+  if (g.turn !== player) return g.left[player];
+  const passed = sinceLast(g, now);
+  const free = g.method === 'delay' ? Math.max(0, partOf(g, player).part.increment * 1000 - g.spent) : 0;
+  return Math.max(0, g.left[player] - Math.max(0, passed - free));
 }
 
 // Books the time used so far. Returns true if the time just ran out.
 export function settle(g, now) {
   if (!isRunning(g)) return false;
   g.left[g.turn] = timeLeft(g, g.turn, now);
+  g.spent += sinceLast(g, now);
   g.since = now;
   if (g.left[g.turn] > 0) return false;
   g.flagged = g.turn;
@@ -68,12 +93,47 @@ export function press(g, player, now) {
   if (!isRunning(g) || g.turn !== player) return false;
   if (settle(g, now)) return false;
   const { part } = partOf(g, player);
-  g.left[player] += part.increment * 1000;
   g.moves[player] += 1;
   const next = partOf(g, player).part;
+  const before = g.left[player];
+  // The extra seconds for the next move are given now
+  if (g.method === 'fischer') g.left[player] += next.increment * 1000;
+  if (g.method === 'bronstein') g.left[player] += Math.min(g.spent, part.increment * 1000) + (next.increment - part.increment) * 1000;
   if (next !== part) g.left[player] += next.minutes * 60000;
+  g.bonus = Math.max(0, g.left[player] - before);
+  g.spent = 0;
   g.turn = 1 - player;
   return true;
+}
+
+// ---- Corrections, while the clock is paused ----
+export const isWhite = (g, player) => (g.moves[0] === g.moves[1] ? g.turn === player : g.turn !== player);
+
+// Gives the turn to the other side. Their last press is taken back, with its move and
+// what it gave. If nobody has moved yet, the wrong side pressed first: the colours swap.
+export function switchTurn(g) {
+  const other = 1 - g.turn;
+  if (g.moves[other] > 0) {
+    g.moves[other] -= 1;
+    g.left[other] = Math.max(1000, g.left[other] - g.bonus);
+  } else {
+    g.left.reverse();
+  }
+  g.bonus = 0;
+  g.spent = 0;
+  g.turn = other;
+}
+
+// A copy of the game with corrections: { switched, moves: how many more or fewer for both
+// players, time: [ms more or less per side] }. A player who gets time again is back in the game.
+export const MOST = 35999000; // 9:59.59
+export function corrected(g, { switched, moves, time }) {
+  const c = structuredClone(g);
+  if (switched) switchTurn(c);
+  if (moves) { c.moves = c.moves.map((m) => Math.max(0, m + moves)); c.bonus = 0; }
+  c.left = c.left.map((ms, p) => (time[p] ? Math.min(MOST, Math.max(1000, ms + time[p])) : ms));
+  if (c.flagged !== null && c.left[c.flagged] > 0) c.flagged = null;
+  return c;
 }
 
 export function pause(g, now) {

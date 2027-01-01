@@ -25,11 +25,13 @@
     <div class="body">
       <div class="bezel"><div class="lcd">
         <div class="side" data-player="0">
+          <button class="edit" hidden><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18zM14.500 6.500l3 3"/></svg></button>
           <div class="top"><span class="mode"></span></div>
           <svg class="time" role="img"></svg>
           <div class="bottom"><svg class="king" viewBox="0 0 24 24"><path d="M12 2v5M9.5 4h5M6 20h12M6.5 17c-5-5-2-9 1.500-8.500 2 .2 3.500 1.500 4 3 .5-1.500 2-2.800 4-3C19.500 8 22.500 12 17.500 17z"/></svg><span class="moves"></span></div>
         </div>
         <div class="side" data-player="1">
+          <button class="edit" hidden><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18zM14.500 6.500l3 3"/></svg></button>
           <div class="top"><span class="mode"></span></div>
           <svg class="time" role="img"></svg>
           <div class="bottom"><svg class="king" viewBox="0 0 24 24"><path d="M12 2v5M9.5 4h5M6 20h12M6.5 17c-5-5-2-9 1.500-8.500 2 .2 3.500 1.500 4 3 .5-1.500 2-2.800 4-3C19.500 8 22.500 12 17.500 17z"/></svg><span class="moves"></span></div>
@@ -53,10 +55,26 @@
   <div id="advanced">
     <div id="tournaments"></div>
     <div id="parts"></div>
-    <button id="add-part">Add a part</button>
+    <button id="add-part" class="wide">Add a part</button>
   </div>
+  <h3>How the extra seconds work</h3>
+  <div class="tabs three" id="methods"></div>
+  <p id="method-info"></p>
+  <h3>My times</h3>
+  <div id="own"></div>
+  <button id="save-own" class="wide">Save this time</button>
   <div class="row" id="install-row"><span>Use it as an app</span><button id="install">Install app</button></div>
   <div class="actions"><button id="time-cancel">Cancel</button><button id="time-ok" class="main">Use this time</button></div>
+</dialog>
+
+<dialog id="fix-dialog" aria-labelledby="fix-title">
+  <h2 id="fix-title"></h2>
+  <div id="fix-time"></div>
+  <div id="fix-penalty"><button data-sec="60">1 min extra</button><button data-sec="120">2 min extra</button></div>
+  <div id="fix-rows"></div>
+  <div class="row"><span>Turn</span><div class="tabs" id="fix-turn"><button>Left</button><button>Right</button></div></div>
+  <p id="fix-note" role="status"></p>
+  <div class="actions"><button id="fix-cancel">Cancel</button><button id="fix-ok" class="main">Save</button></div>
 </dialog>
 
 <dialog id="install-dialog" aria-labelledby="install-title">
