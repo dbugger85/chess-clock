@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="#1a1b1e" d="M0 0h512v512H0z"/><path fill="#8e1328" d="M90 190h332v40H90z"/><path fill="#c9cccd" d="M84 172q0-22 22-22h150v62H84z"/><path fill="#fff" d="M256 150l150-36q22-4 22 18v44l-172 36z"/><path fill="#cf1f3c" d="M84 212h344l12 190H72z"/><rect x="106" y="236" width="300" height="136" rx="10" fill="#2b2d31"/><path fill="#b9cac2" d="M120 250h272v90H120z"/><g fill="none" stroke="#1c2427" stroke-width="11"><path d="M152 268h40v27h-40v27h40M320 268h40v54h-40M360 295h-40M192 268v27M152 295v27M360 268v54"/><path d="M220 311h11M282 311h11" stroke-width="0"/></g><path fill="#1c2427" d="M250 276h12v12h-12zM250 304h12v12h-12z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<!-- Same style as ProPoker's and PrimeTime's icons: a glossy gradient, a glass disc with a rim light, a white symbol -->
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5d6c"/><stop offset=".55" stop-color="#cf1f3c"/><stop offset="1" stop-color="#7d1550"/></linearGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".5" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#3d0416" flood-opacity=".45"/></filter>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<circle cx="256" cy="256" r="174" fill="#fff" fill-opacity=".18" filter="url(#sh)"/>
+<circle cx="256" cy="256" r="174" fill="none" stroke="url(#rim)" stroke-width="6"/>
+<ellipse cx="256" cy="152" rx="116" ry="52" fill="#fff" opacity=".2"/>
+<!-- The chess clock: two dials, the left button pressed down and the right one up -->
+<g fill="#fff">
+<rect x="160" y="184" width="62" height="18" rx="8"/>
+<path d="M298 154h46q8 0 8 8v10q0 8-8 8h-12v22h-22v-22h-12q-8 0-8-8v-10q0-8 8-8z"/>
+<path fill-rule="evenodd" d="M150 208h212q20 0 20 20v98q0 20-20 20H150q-20 0-20-20v-98q0-20 20-20zM193 229a48 48 0 1 0 0 96a48 48 0 1 0 0-96zM319 229a48 48 0 1 0 0 96a48 48 0 1 0 0-96z"/>
+</g>
+<path d="M193 249v28l17 12M319 249v28h-20" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<rect width="512" height="512" fill="url(#sheen)" opacity=".55"/>
+</svg>

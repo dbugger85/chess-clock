@@ -9,4 +9,5 @@ A simple chess clock for iPad and phone. Plain HTML/CSS/JS, no build step, only 
 - The two clocks are always side by side and the right way up (owner's wish: the device lies next to the board). The rocker half pressed last lies flat, the other stands up. Only the rocker counts as a press
 - The first tap starts the *other* player's time (Black presses, White's time runs). Each player can have a different time
 - Reopening the app in the middle of a game brings it back paused
+- **Install app** in the time box: Chrome's own install box if it offers one, otherwise steps (Safari on iPhone/iPad); hidden once it runs as an app. It opens full screen (iPhone and iPad keep the line with time and battery). `icons/icon.svg` is in the owner's shared icon style (glossy gradient, glass disc, white symbol, like ProPoker); PNGs via `rsvg-convert`
 - No browser dialogs, no full stop at the end of texts, tap targets 48 px or more

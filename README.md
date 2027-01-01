@@ -16,7 +16,9 @@ A simple chess clock for iPad and phone. It looks like a real tournament clock: 
 
 Close it in the middle of a game and it comes back paused, with the times saved.
 
-## Put it on the home screen
+## Install it
+
+Tap the clock button, then **Install app**, or do it yourself:
 
 - **iPhone and iPad:** open the link in Safari, tap Share > **Add to Home Screen**
 - **Android:** open the link in Chrome, then the menu > **Add to Home screen**

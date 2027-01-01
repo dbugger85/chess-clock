@@ -235,6 +235,28 @@ $('#settings').onclick = () => {
 $('#time-cancel').onclick = () => $('#time-dialog').close();
 $('#time-ok').onclick = () => { time = draft; $('#time-dialog').close(); startOver(); };
 
+// ---- Installing as an app ----
+let installPrompt = null; // Chrome and Edge give us their own install box
+const isApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+$('#install-row').hidden = isApp();
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
+addEventListener('appinstalled', () => { installPrompt = null; $('#install-row').hidden = true; });
+$('#install').onclick = () => {
+  if (installPrompt) {
+    installPrompt.prompt();
+    installPrompt = null; // it can only be used once
+    return;
+  }
+  const steps = isApple
+    ? ['Open this page in Safari', 'Tap the Share button: the square with an arrow pointing up', 'Choose Add to Home Screen, then Add']
+    : ['Open the browser menu', 'Choose Install app or Add to Home screen'];
+  $('#install-steps').innerHTML = steps.map((s) => `<li>${s}</li>`).join('');
+  $('#time-dialog').close();
+  $('#install-dialog').showModal();
+};
+$('#install-ok').onclick = () => $('#install-dialog').close();
+
 // ---- Leaving and coming back ----
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') save();

@@ -52,7 +52,15 @@
   <div class="row"><span>Player 1</span><div class="stepper" data-key="p1"></div></div>
   <div class="row"><span>Player 2</span><div class="stepper" data-key="p2"></div></div>
   <div class="row"><span>Extra per move</span><div class="stepper" data-key="inc"></div></div>
+  <div class="row" id="install-row"><span>Use it as an app</span><button id="install">Install app</button></div>
   <div class="actions"><button id="time-cancel">Cancel</button><button id="time-ok" class="main">Use this time</button></div>
+</dialog>
+
+<dialog id="install-dialog" aria-labelledby="install-title">
+  <h2 id="install-title">Install app</h2>
+  <ol id="install-steps"></ol>
+  <p>It opens full screen and works without internet</p>
+  <div class="actions"><button id="install-ok" class="main">Got it</button></div>
 </dialog>
 
 <dialog id="reset-dialog" aria-labelledby="reset-title">

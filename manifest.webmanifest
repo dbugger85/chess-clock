@@ -1,10 +1,11 @@
 {
+  "id": "./",
   "name": "Chess Clock",
   "short_name": "Chess Clock",
   "description": "A simple chess clock for phone and tablet",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "any",
   "background_color": "#1a1b1e",
   "theme_color": "#1a1b1e",
