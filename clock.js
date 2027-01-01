@@ -41,6 +41,9 @@ export const isTime = (t) => !!t && isPair(t.minutes, (m) => m >= 1 && m <= 180 
 export const isGame = (g) => !!g && isPair(g.left, isMs) && isPair(g.moves, isMs) && isParts(g.parts) && METHODS.includes(g.method) && isMs(g.spent) && isMs(g.bonus)
   && isPlayer(g.turn) && isPlayer(g.flagged) && (g.white === 0 || g.white === 1);
 
+// The most a clock can show, 9:59:59. Extra seconds stop there, as on real clocks
+export const MOST = 35999000;
+
 export const isRunning = (g) => g.since !== null;
 export const isStarted = (g) => g.turn !== null;
 
@@ -101,6 +104,7 @@ export function press(g, player, now) {
   if (g.method === 'fischer') g.left[player] += next.increment * 1000;
   if (g.method === 'bronstein') g.left[player] += Math.min(g.spent, part.increment * 1000) + (next.increment - part.increment) * 1000;
   if (next !== part) g.left[player] += next.minutes * 60000;
+  g.left[player] = Math.min(MOST, g.left[player]);
   g.bonus = Math.max(0, g.left[player] - before);
   g.spent = 0;
   g.turn = 1 - player;
@@ -138,7 +142,6 @@ export function switchTurn(g) {
 
 // A copy of the game with corrections: { switched, moves: how many more or fewer for both
 // players, time: [ms more or less per side] }. A player who gets time again is back in the game.
-export const MOST = 35999000; // 9:59.59
 export function corrected(g, { switched, moves, time }) {
   const c = structuredClone(g);
   if (switched) switchTurn(c);

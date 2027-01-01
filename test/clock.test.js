@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, press, pause, resume, settle, timeLeft, isRunning, formatTime, isTime, isGame, partOf, delayLeft, corrected, isWhite, swapSides } from '../clock.js';
+import { newGame, press, pause, resume, settle, timeLeft, isRunning, formatTime, isTime, isGame, partOf, delayLeft, corrected, isWhite, swapSides, MOST } from '../clock.js';
 
 const game = (o = {}) => newGame({ minutes: [5, 5], increment: 3, ...o });
 
@@ -199,6 +199,17 @@ test('swapping sides moves everything, and twice changes nothing', () => {
   swapSides(d);
   swapSides(d);
   assert.deepEqual(d, g);
+});
+
+test('the time stops at 9:59:59, the most the screen can show', () => {
+  for (const method of ['fischer', 'bronstein', 'delay']) {
+    const g = game({ method, minutes: [180, 180], increment: 60 });
+    press(g, 1, 0);
+    for (let i = 0; i < 1000; i++) press(g, g.turn, 0);
+    assert.ok(g.left.every((ms) => ms <= MOST));
+    if (method === 'fischer') assert.deepEqual(g.left, [MOST, MOST]);
+  }
+  assert.equal(formatTime(MOST), '9:59:59');
 });
 
 test('time format', () => {

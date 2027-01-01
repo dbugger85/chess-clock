@@ -39,7 +39,7 @@ try {
   // Saved by an older version, before there were several methods and a White side
   if (saved.game) saved.game = { method: 'fischer', spent: 0, bonus: 0, white: 0, ...saved.game };
   // Closed in the middle of a game: come back paused, at the last saved time
-  if (isGame(saved.game)) game = { ...saved.game, since: null };
+  if (isGame(saved.game)) game = { ...saved.game, left: saved.game.left.map((ms) => Math.min(MOST, ms)), since: null };
 } catch { /* first visit, or storage is blocked */ }
 game ||= newGame(time);
 

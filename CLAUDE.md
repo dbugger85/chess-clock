@@ -33,6 +33,7 @@ Public repo `dbugger85/chess-clock`, live at https://dbugger85.github.io/chess-c
 - **Swapping sides** (`#swap`, hidden while running and when a player is out of time): `swapSides()` mirrors the whole game. A new game keeps White on the same side.
 - **Pressing** counts on `pointerdown` (as the finger lands), not on `click`. A press after the time is up doesn't count.
 - **Saving**: `localStorage` key `chessclock` holds `{ time, sound, own, game }`, saved at every press, every second while running, and when the page is hidden. Reopening always comes back paused. Damaged saved data is ignored (`isTime`, `isGame`). `save()` can be where the time runs out, so it also announces it. In the background without closing, the clock keeps running.
+- **Longest time** is `MOST`, 9:59:59, because the screen has one hour digit. Presses, corrections and loading all stop there
 - **LCD**: `lcd()` draws seven-segment digits as SVG. There is room for hours on both sides if either has an hour or more, otherwise the digits are bigger.
 - **Boxes** look like the clock: a red case (`dialog`), a dark front (`.front`), a `.screen` on top that shows the result (`showTime()`), choices in `.scroll`, dark keys, and small displays for numbers (`smallLcd()`, with the same text hidden for screen readers). What is chosen lights up like the screen (`--lit`); red is only for the main key. On a sideways phone the screen and main keys are to the left
 - **Rocker**: `.up` and `.down` tilt the halves with `skewY`. Neither is set before the start.
