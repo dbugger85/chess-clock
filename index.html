@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Chess Clock</title>
+<meta name="description" content="A simple chess clock for phone and tablet">
+<meta name="theme-color" content="#1a1b1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chess Clock">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div class="clock">
+    <div class="rocker">
+      <button class="press" data-player="0" aria-label="Player 1: press after your move"></button>
+      <button class="press" data-player="1" aria-label="Player 2: press after your move"></button>
+    </div>
+    <div class="body">
+      <div class="bezel"><div class="lcd">
+        <div class="side" data-player="0">
+          <div class="top"><span class="mode"></span></div>
+          <svg class="time" role="img"></svg>
+          <div class="bottom"><svg class="king" viewBox="0 0 24 24"><path d="M12 2v5M9.5 4h5M6 20h12M6.5 17c-5-5-2-9 1.500-8.500 2 .2 3.500 1.500 4 3 .5-1.500 2-2.800 4-3C19.500 8 22.500 12 17.500 17z"/></svg><span class="moves"></span></div>
+        </div>
+        <div class="side" data-player="1">
+          <div class="top"><span class="mode"></span></div>
+          <svg class="time" role="img"></svg>
+          <div class="bottom"><svg class="king" viewBox="0 0 24 24"><path d="M12 2v5M9.5 4h5M6 20h12M6.5 17c-5-5-2-9 1.500-8.500 2 .2 3.500 1.500 4 3 .5-1.500 2-2.800 4-3C19.500 8 22.500 12 17.500 17z"/></svg><span class="moves"></span></div>
+        </div>
+        <div class="status"></div>
+      </div></div>
+      <nav>
+        <button id="settings" aria-label="Set the time"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6"/></svg></button>
+        <button id="reset" aria-label="Start over"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 3.5v4.2h4.2"/></svg></button>
+        <button id="play" aria-label="Pause"><svg viewBox="0 0 30 24"><path class="solid" d="M4 5v14l11-7z"/><path d="M20 5v14M26 5v14"/></svg></button>
+        <button id="sound" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="i-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="i-off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+      </nav>
+    </div>
+  </div>
+</main>
+
+<dialog id="time-dialog" aria-labelledby="time-title">
+  <h2 id="time-title">Set the time</h2>
+  <div id="presets"></div>
+  <div class="row"><span>Player 1</span><div class="stepper" data-key="p1"></div></div>
+  <div class="row"><span>Player 2</span><div class="stepper" data-key="p2"></div></div>
+  <div class="row"><span>Extra per move</span><div class="stepper" data-key="inc"></div></div>
+  <div class="actions"><button id="time-cancel">Cancel</button><button id="time-ok" class="main">Use this time</button></div>
+</dialog>
+
+<dialog id="reset-dialog" aria-labelledby="reset-title">
+  <h2 id="reset-title">Start over?</h2>
+  <p>Both clocks go back to the full time</p>
+  <div class="actions"><button id="reset-cancel">Keep playing</button><button id="reset-ok" class="main">Start over</button></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
