@@ -19,8 +19,8 @@
 <main>
   <div class="clock">
     <div class="rocker">
-      <button class="press" data-player="0" aria-label="Player 1: press after your move"></button>
-      <button class="press" data-player="1" aria-label="Player 2: press after your move"></button>
+      <button class="press" data-player="0" aria-label="Left side: press after your move"></button>
+      <button class="press" data-player="1" aria-label="Right side: press after your move"></button>
     </div>
     <div class="body">
       <div class="bezel"><div class="lcd">
@@ -48,10 +48,13 @@
 
 <dialog id="time-dialog" aria-labelledby="time-title">
   <h2 id="time-title">Set the time</h2>
-  <div id="presets"></div>
-  <div class="row"><span>Player 1</span><div class="stepper" data-key="p1"></div></div>
-  <div class="row"><span>Player 2</span><div class="stepper" data-key="p2"></div></div>
-  <div class="row"><span>Extra per move</span><div class="stepper" data-key="inc"></div></div>
+  <div class="tabs"><button id="tab-simple">Simple</button><button id="tab-advanced">Tournament</button></div>
+  <div id="simple"><div id="presets"></div></div>
+  <div id="advanced">
+    <div id="tournaments"></div>
+    <div id="parts"></div>
+    <button id="add-part">Add a part</button>
+  </div>
   <div class="row" id="install-row"><span>Use it as an app</span><button id="install">Install app</button></div>
   <div class="actions"><button id="time-cancel">Cancel</button><button id="time-ok" class="main">Use this time</button></div>
 </dialog>

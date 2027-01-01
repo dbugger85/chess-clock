@@ -1,29 +1,38 @@
-import { newGame, press, pause, resume, settle, timeLeft, isRunning, isStarted, formatTime } from './clock.js';
+import { newGame, isTime, isGame, press, pause, resume, settle, timeLeft, isRunning, isStarted, partOf, formatTime } from './clock.js';
 
 const $ = (s) => document.querySelector(s);
 const sides = [0, 1].map((p) => $(`.side[data-player="${p}"]`));
 const presses = [0, 1].map((p) => $(`.press[data-player="${p}"]`));
 const PRESETS = [[3, 2], [5, 0], [5, 3], [10, 0], [10, 5], [15, 10], [30, 0], [90, 30]];
+// The game in parts: how many moves (0: the rest), minutes added when the part begins, extra seconds per move
+const part = (moves, minutes, increment) => ({ moves, minutes, increment });
+const TOURNAMENTS = [
+  ['World Championship', '120 min for 40 moves, then 30 min, +30 sec from move 41', [part(40, 120, 0), part(0, 30, 30)]],
+  ['Classical', '90 min for 40 moves, then 30 min, +30 sec from the start', [part(40, 90, 30), part(0, 30, 30)]],
+  ['Long classical', '100 min for 40 moves, 50 min for 20, then 15 min, +30 sec from the start', [part(40, 100, 30), part(20, 50, 30), part(0, 15, 30)]],
+];
 const LOW = 10000; // the last ten seconds
 
 // ---- What is remembered on this device ----
 const KEY = 'chessclock';
-let time = { minutes: [10, 10], increment: 0 };
+let time = { minutes: [10, 10], increment: 0, advanced: false, parts: structuredClone(TOURNAMENTS[0][2]) }; // minutes: White, Black
 let sound = true;
 let game;
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
-  time = saved.time;
-  sound = saved.sound;
-  game = saved.game;
+  if (isTime(saved.time)) time = { ...time, ...saved.time, advanced: saved.time.advanced === true };
+  sound = saved.sound !== false;
+  // Saved by version 1.1 or older, before a game had parts
+  if (saved.game && !saved.game.parts) saved.game.parts = [part(0, 0, saved.game.increment / 1000)];
   // Closed in the middle of a game: come back paused, at the last saved time
-  game.since = null;
+  if (isGame(saved.game)) game = { ...saved.game, since: null };
 } catch { /* first visit, or storage is blocked */ }
 game ||= newGame(time);
 
 function save() {
-  settle(game, Date.now());
+  const ranOut = settle(game, Date.now());
   try { localStorage.setItem(KEY, JSON.stringify({ time, sound, game })); } catch { /* storage is blocked */ }
+  if (ranOut) { flagSound(); keepAwake(); draw(); } // the time ran out just now, as we saved
 }
 
 // ---- Sound ----
@@ -32,11 +41,12 @@ function wakeAudio() {
   if (!sound) return;
   try {
     audio ||= new AudioContext();
-    if (audio.state !== 'running') audio.resume().catch(() => {});
+    if (audio.state !== 'running') return audio.resume().catch(() => {});
   } catch { /* no sound on this device */ }
 }
 function beep(freq, length, volume = 0.3, delay = 0) {
-  if (!sound || !audio) return;
+  // While the sound is asleep, beeps would pile up and all play at once later
+  if (!sound || audio?.state !== 'running') return;
   const t = audio.currentTime + delay;
   const osc = audio.createOscillator();
   const gain = audio.createGain();
@@ -50,6 +60,10 @@ function beep(freq, length, volume = 0.3, delay = 0) {
 }
 const click = (player) => beep(player ? 900 : 700, 0.06);
 const flagSound = () => [0, 0.25, 0.5].forEach((d) => beep(440, 0.22, 0.5, d));
+
+// ---- A small vibration at every press (Android; iPhone and iPad don't let web pages do it) ----
+let owed = false; // refused before the first finger is lifted, so it comes then
+const buzz = () => { owed = !!navigator.vibrate && !navigator.vibrate(20); };
 
 // ---- Keep the screen on while the clock runs ----
 let lock = null;
@@ -97,7 +111,8 @@ function draw() {
   const started = isStarted(game);
   const over = game.flagged !== null;
   // White moves first, so with equal moves it is White's turn
-  const white = started ? (game.moves[0] === game.moves[1] ? game.turn : 1 - game.turn) : null;
+  // Before the start, White is shown on the left if the two times are different
+  const white = started ? (game.moves[0] === game.moves[1] ? game.turn : 1 - game.turn) : game.left[0] !== game.left[1] ? 0 : null;
   const texts = [0, 1].map((p) => formatTime(timeLeft(game, p, now)));
   const long = texts.some((t) => t.length > 5);
   sides.forEach((el, p) => {
@@ -106,15 +121,16 @@ function draw() {
       timeEl.dataset.text = texts[p] + long;
       const { html, box } = lcd(texts[p], long);
       timeEl.setAttribute('viewBox', box);
-      timeEl.setAttribute('aria-label', `Player ${p + 1}: ${texts[p]}`);
+      timeEl.setAttribute('aria-label', `${p ? 'Right' : 'Left'} side: ${texts[p]}`);
       timeEl.innerHTML = html;
     }
+    const { part: { increment }, end } = partOf(game, p);
     el.classList.toggle('out', game.flagged === p);
-    setText(el.querySelector('.mode'), game.flagged === p ? 'OUT OF TIME' : game.increment ? `FISCH +${game.increment / 1000}` : '');
-    setText(el.querySelector('.moves'), started ? `Moves: ${game.moves[p]}` : '');
+    setText(el.querySelector('.mode'), game.flagged === p ? 'OUT OF TIME' : increment ? `FISCH +${increment}` : '');
+    setText(el.querySelector('.moves'), started ? `Moves: ${game.moves[p]}${end ? `/${end}` : ''}` : '');
     const king = el.querySelector('.king').classList;
-    king.toggle('white', started && white === p);
-    king.toggle('black', started && white !== p);
+    king.toggle('white', white === p);
+    king.toggle('black', white !== null && white !== p);
     presses[p].classList.toggle('down', started && game.turn !== p); // pressed last
     presses[p].classList.toggle('up', started && game.turn === p);
   });
@@ -153,9 +169,9 @@ function changed() { save(); keepAwake(); draw(); }
 
 // ---- Tapping ----
 function tap(player) {
-  wakeAudio();
+  const awake = wakeAudio();
   const before = game.flagged;
-  if (press(game, player, Date.now())) click(player);
+  if (press(game, player, Date.now())) { buzz(); if (awake) awake.then(() => click(player)); else click(player); }
   else if (game.flagged !== before) flagSound();
   else return;
   changed();
@@ -165,11 +181,14 @@ presses.forEach((el, p) => {
   el.addEventListener('click', (e) => { if (e.detail === 0) tap(p); }); // keyboard
 });
 // iPhone and iPad only allow sound once a finger has been lifted
-document.addEventListener('pointerup', () => { wakeAudio(); keepAwake(); });
+document.addEventListener('pointerup', () => { wakeAudio(); keepAwake(); if (owed) buzz(); });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 $('#play').onclick = () => {
-  if (isRunning(game)) pause(game, Date.now()); else resume(game, Date.now());
+  if (isRunning(game)) {
+    pause(game, Date.now());
+    if (game.flagged !== null) flagSound();
+  } else resume(game, Date.now());
   changed();
 };
 $('#sound').onclick = () => { sound = !sound; wakeAudio(); click(0); changed(); };
@@ -182,19 +201,15 @@ $('#reset-ok').onclick = () => { $('#reset-dialog').close(); startOver(); };
 // ---- Setting the time ----
 let draft;
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
-const STEPS = {
-  p1: { name: 'Player 1', get: () => draft.minutes[0], set: (v) => { draft.minutes[0] = clamp(v, 1, 180); }, unit: 'min' },
-  p2: { name: 'Player 2', get: () => draft.minutes[1], set: (v) => { draft.minutes[1] = clamp(v, 1, 180); }, unit: 'min' },
-  inc: { name: 'Extra per move', get: () => draft.increment, set: (v) => { draft.increment = clamp(v, 0, 60); }, unit: 'sec' },
-};
 
-for (const el of document.querySelectorAll('.stepper')) {
-  const step = STEPS[el.dataset.key];
+function stepper(name, unit, get, set) {
+  const el = document.createElement('div');
+  el.className = 'stepper';
   const button = (sign, dir, word) => {
     const b = document.createElement('button');
     b.textContent = sign;
-    b.setAttribute('aria-label', `${step.name}: ${word}`);
-    const go = () => { step.set(step.get() + dir); drawDraft(); };
+    b.setAttribute('aria-label', `${name}: ${word}`);
+    const go = () => { set(get() + dir); drawDraft(); };
     let timer;
     const stop = () => clearTimeout(timer);
     b.addEventListener('pointerdown', () => { // hold to go faster
@@ -207,26 +222,89 @@ for (const el of document.querySelectorAll('.stepper')) {
     b.addEventListener('click', (e) => { if (e.detail === 0) go(); });
     return b;
   };
-  el.append(button('−', -1, 'less'), document.createElement('output'), button('+', 1, 'more'));
+  const output = document.createElement('output');
+  el.append(button('−', -1, 'less'), output, button('+', 1, 'more'));
+  el.update = () => setText(output, `${get()} ${unit}`);
+  return el;
 }
+function row(name, ...rest) {
+  const el = document.createElement('div');
+  el.className = 'row';
+  el.innerHTML = `<span>${name}</span>`;
+  el.append(stepper(name, ...rest));
+  return el;
+}
+
+// Simple: one time for the whole game
+$('#simple').append(
+  row('White', 'min', () => draft.minutes[0], (v) => { draft.minutes[0] = clamp(v, 1, 180); }),
+  row('Black', 'min', () => draft.minutes[1], (v) => { draft.minutes[1] = clamp(v, 1, 180); }),
+  row('Extra per move', 'sec', () => draft.increment, (v) => { draft.increment = clamp(v, 0, 60); }),
+);
 for (const [min, inc] of PRESETS) {
   const b = document.createElement('button');
   b.innerHTML = `<b>${min} min</b><small>${inc ? `+${inc} sec` : 'no extra'}</small>`;
-  b.onclick = () => { draft = { minutes: [min, min], increment: inc }; drawDraft(); };
+  b.onclick = () => { draft.minutes = [min, min]; draft.increment = inc; drawDraft(); };
   $('#presets').append(b);
 }
+
+// Tournament: the game in two or three parts
+for (const [name, about, parts] of TOURNAMENTS) {
+  const b = document.createElement('button');
+  b.innerHTML = `<b>${name}</b><small>${about}</small>`;
+  b.onclick = () => { draft.parts = structuredClone(parts); drawParts(); drawDraft(); };
+  $('#tournaments').append(b);
+}
+function drawParts() {
+  $('#parts').replaceChildren(...draft.parts.map((part, i) => {
+    const el = document.createElement('section');
+    el.innerHTML = '<div class="part-top"><h3></h3></div>';
+    if (i > 0 && part.moves) {
+      const remove = document.createElement('button');
+      remove.textContent = 'Remove';
+      remove.onclick = () => { draft.parts.splice(i, 1); drawParts(); drawDraft(); };
+      el.firstChild.append(remove);
+    }
+    if (part.moves) el.append(row('Moves', '', () => part.moves, (v) => { part.moves = clamp(v, 1, 99); }));
+    el.append(
+      row(i ? 'Added time' : 'Time', 'min', () => part.minutes, (v) => { part.minutes = clamp(v, i ? 0 : 1, i ? 120 : 180); }),
+      row('Extra per move', 'sec', () => part.increment, (v) => { part.increment = clamp(v, 0, 60); }),
+    );
+    return el;
+  }));
+  $('#add-part').hidden = draft.parts.length > 2;
+}
+$('#add-part').onclick = () => {
+  draft.parts.splice(-1, 0, { moves: 20, minutes: 30, increment: draft.parts.at(-2).increment });
+  drawParts();
+  drawDraft();
+};
+$('#tab-simple').onclick = () => { draft.advanced = false; drawDraft(); };
+$('#tab-advanced').onclick = () => { draft.advanced = true; drawDraft(); };
+
 function drawDraft() {
-  for (const el of document.querySelectorAll('.stepper')) {
-    const step = STEPS[el.dataset.key];
-    el.querySelector('output').textContent = `${step.get()} ${step.unit}`;
-  }
+  $('#simple').hidden = draft.advanced;
+  $('#advanced').hidden = !draft.advanced;
+  $('#tab-simple').setAttribute('aria-pressed', !draft.advanced);
+  $('#tab-advanced').setAttribute('aria-pressed', draft.advanced);
+  document.querySelectorAll('.stepper').forEach((el) => el.update());
   [...$('#presets').children].forEach((b, i) => {
     const [min, inc] = PRESETS[i];
     b.classList.toggle('chosen', draft.minutes.every((m) => m === min) && draft.increment === inc);
   });
+  [...$('#tournaments').children].forEach((b, i) => b.classList.toggle('chosen', sameParts(draft.parts, TOURNAMENTS[i][2])));
+  let from = 1;
+  document.querySelectorAll('#parts h3').forEach((h, i) => {
+    const { moves } = draft.parts[i];
+    setText(h, moves ? `Move ${from} to ${from + moves - 1}` : `From move ${from}`);
+    from += moves;
+  });
 }
+const sameParts = (a, b) => a.length === b.length
+  && a.every((p, i) => p.moves === b[i].moves && p.minutes === b[i].minutes && p.increment === b[i].increment);
 $('#settings').onclick = () => {
   draft = structuredClone(time);
+  drawParts();
   drawDraft();
   setText($('#time-ok'), isStarted(game) ? 'Start new game' : 'Use this time');
   $('#time-dialog').showModal();

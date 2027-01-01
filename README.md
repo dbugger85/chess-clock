@@ -4,15 +4,54 @@ A simple chess clock for iPad and phone. It looks like a real tournament clock: 
 
 **Open it:** https://dbugger85.github.io/chess-clock/
 
-![The chess clock with the left side up and the right side pressed down](screenshots/clock.png)
+![The chess clock sideways, with the left side up and the right side pressed down](screenshots/clock.png)
 
 ## How to use it
 
-- Put the phone or iPad next to the board
-- Black presses their side first, and White's time starts
-- After each move, press your own side
-- The clock button sets the time: 8 ready-made times, or your own, with extra seconds per move and a different time for each player
-- Pause before you change the time or start over
+1. Put the phone or iPad next to the board, sideways or upright
+2. Black presses their side of the white rocker, and White's time starts
+3. After each move, press your own side: it goes down and the other side comes up
+
+The side that is up is the one whose time is running. Only the white rocker counts as a press.
+
+### The buttons
+
+| Button | What it does |
+|---|---|
+| Clock | Set the time, or install the app |
+| Round arrow | Start over with the full time (asks first if a game is going) |
+| Play/pause | Pause the game and go on again |
+| Speaker | Sound on or off |
+
+Pause the game before you set the time or start over: those buttons are off while the clock runs, so nobody resets a game by accident.
+
+### Setting the time
+
+**Simple** is one time for the whole game. Choose one of 8 ready-made times, from 3 to 90 minutes, or set your own:
+
+- **White** and **Black**: 1 to 180 minutes each. They can be different, which is handy for a child against an adult. White is shown on the left until the first press. If the left side presses first, that side is Black and the two times swap places
+- **Extra per move:** 0 to 60 seconds added after every move. The screen then says FISCH, short for Fischer, as on real clocks
+
+**Tournament** splits the game into two or three parts, as in real tournaments. Choose a ready-made one or change it yourself:
+
+| Ready-made | Time |
+|---|---|
+| World Championship | 120 min for 40 moves, then 30 min more, with 30 extra seconds per move only from move 41 |
+| Classical | 90 min for 40 moves, then 30 min more, with 30 extra seconds per move from the start |
+| Long classical | 100 min for 40 moves, 50 min for the next 20, then 15 min, with 30 extra seconds per move from the start |
+
+Every part has its own number of moves, time and extra seconds. The new time is added by itself when a player has made the last move of a part. The screen shows how far they are, like Moves: 12/40. Whoever runs out of time before that has lost.
+
+Hold − or + to go faster.
+
+<img src="screenshots/time.png" width="280" alt="The box for setting the time, showing the tournament times"> <img src="screenshots/upright.png" width="420" alt="The clock on an upright iPad">
+
+### On the screen
+
+- Time is written hours:minutes.seconds, so 1:23.07 is 1 hour, 23 minutes and 7 seconds
+- The outlined king is White, the filled king is Black
+- In the last 10 seconds it ticks every second
+- When a player runs out of time, their half goes dark, says OUT OF TIME, and the clock beeps three times
 
 Close it in the middle of a game and it comes back paused, with the times saved.
 
@@ -23,8 +62,20 @@ Tap the clock button, then **Install app**, or do it yourself:
 - **iPhone and iPad:** open the link in Safari, tap Share > **Add to Home Screen**
 - **Android:** open the link in Chrome, then the menu > **Add to Home screen**
 
-It then opens full screen and works without internet. No ads, no account, no tracking.
+Android phones also give a small vibration at every press. iPhone and iPad don't let web pages do that.
+
+It then opens full screen and works without internet. iPhone and iPad keep the thin line with the time and battery.
+
+No ads, no account, no tracking. Your times are only saved on your own device.
+
+## If something is wrong
+
+- **No sound:** tap the speaker button, turn up the volume, and check that the iPhone isn't on silent
+- **The screen turns off:** the clock asks the device to stay awake while it runs, but older devices and battery saver can say no
+- **An old version shows:** close the app and open it again with internet on
 
 ## For developers
 
-Plain HTML, CSS and JavaScript with no build step. `npm start` serves it at http://localhost:8000 and `npm test` runs the tests.
+Plain HTML, CSS and JavaScript with no build step and nothing to install. `npm start` (needs Python) serves it at http://localhost:8000 and `npm test` (needs Node) runs the tests of the clock logic. `CLAUDE.md` explains how the code works and why.
+
+The look is inspired by modern tournament clocks. This project isn't connected to any clock maker or chess federation.

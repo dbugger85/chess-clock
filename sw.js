@@ -1,11 +1,12 @@
 // Lets the app open without internet: network first, and the saved copy if
-// that fails or takes over 3 seconds.
-const CACHE = 'chessclock-v3';
+// that fails or takes over 3 seconds. Always asks if there is a newer file, so
+// old and new files never mix after an update.
+const CACHE = 'chessclock-v5';
 const FILES = ['./', './index.html', './style.css', './app.js', './clock.js', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   // Only our own old copies: other apps can share this address
@@ -18,7 +19,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const saved = await cache.match(e.request, { ignoreSearch: true });
-    const fresh = fetch(e.request).then((r) => {
+    const fresh = fetch(e.request.url, { cache: 'no-cache' }).then((r) => {
       if (r.ok) cache.put(e.request, r.clone());
       return r;
     });

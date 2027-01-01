@@ -73,6 +73,20 @@ p { margin: 0 0 18px; color: #b9bdc2; }
 #presets small { font-size: 13px; color: #b9bdc2; }
 #presets .chosen { background: var(--red); color: #fff; }
 #presets .chosen small { color: #ffe0e4; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 16px; background: #1a1b1e; }
+.tabs button { height: 48px; border-radius: 12px; font-weight: 600; color: #b9bdc2; }
+.tabs [aria-pressed="true"] { background: #55595f; color: #fff; }
+#tournaments { display: grid; gap: 8px; margin-bottom: 14px; }
+#tournaments button { padding: 10px 14px; border-radius: 12px; background: #45484e; text-align: left; line-height: 1.3; }
+#tournaments b { display: block; }
+#tournaments small { font-size: 14px; color: #d0d3d7; }
+#tournaments .chosen { background: var(--red); }
+#tournaments .chosen small { color: #ffe0e4; }
+#parts section { margin-bottom: 10px; padding: 0 12px; border-radius: 14px; background: #35383d; }
+.part-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+h3 { margin: 0; font-size: 17px; }
+.part-top button { height: 48px; padding: 0 4px; color: #ffb3bf; }
+#add-part { width: 100%; height: 48px; margin-bottom: 14px; border-radius: 14px; background: #45484e; font-weight: 600; }
 .row { display: flex; align-items: center; justify-content: space-between; min-height: 58px; border-top: 1px solid #4b4e54; }
 #install { height: 48px; padding: 0 18px; border-radius: 24px; background: #45484e; font-weight: 600; white-space: nowrap; }
 ol { margin: 0 0 14px; padding-left: 24px; }
@@ -90,12 +104,15 @@ li { margin-bottom: 10px; }
 #time-dialog { padding-bottom: 0; }
 #time-dialog .actions { position: sticky; bottom: 0; margin-top: 0; padding: 12px 0 16px; background: #2b2d31; }
 .row > span { white-space: nowrap; }
+#parts .row > span { white-space: normal; line-height: 1.2; }
+#parts .stepper { flex: none; }
+#parts .stepper output { width: 70px; }
 @media (max-width: 374px) {
   dialog { padding: 14px; font-size: 15px; }
   #presets { gap: 6px; }
   #presets b { font-size: 15px; }
   #presets small { font-size: 12px; }
-  .stepper output { width: 58px; }
+  .stepper output, #parts .stepper output { width: 58px; }
 }
 
 /* Phone sideways: little height, so the digits get more of it */
