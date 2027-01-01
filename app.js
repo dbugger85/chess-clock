@@ -1,4 +1,4 @@
-import { newGame, isTime, isGame, press, pause, resume, settle, timeLeft, delayLeft, isRunning, isStarted, isWhite, partOf, corrected, formatTime, MOST } from './clock.js';
+import { newGame, isTime, isGame, press, pause, resume, settle, timeLeft, delayLeft, isRunning, isStarted, isWhite, swapSides, partOf, corrected, formatTime, MOST } from './clock.js';
 
 const $ = (s) => document.querySelector(s);
 const sides = [0, 1].map((p) => $(`.side[data-player="${p}"]`));
@@ -36,8 +36,8 @@ try {
   if (Array.isArray(saved.own)) own = saved.own.filter((t) => isTime(t) && t.parts && t.method).slice(0, 5);
   // Saved by version 1.1 or older, before a game had parts
   if (saved.game && !saved.game.parts) saved.game.parts = [part(0, 0, saved.game.increment / 1000)];
-  // Saved by version 1.2 or older, before there were several methods
-  if (saved.game) saved.game = { method: 'fischer', spent: 0, bonus: 0, ...saved.game };
+  // Saved by an older version, before there were several methods and a White side
+  if (saved.game) saved.game = { method: 'fischer', spent: 0, bonus: 0, white: 0, ...saved.game };
   // Closed in the middle of a game: come back paused, at the last saved time
   if (isGame(saved.game)) game = { ...saved.game, since: null };
 } catch { /* first visit, or storage is blocked */ }
@@ -130,12 +130,12 @@ function lcd(text, long) { // long: make room for hours
   return { html: `<g transform="translate(14 0) skewX(-7)">${out}</g>`, box: `-2 -4 ${x + 6} 108` };
 }
 
+const whiteSide = () => (isWhite(game, 0) ? 0 : 1);
 function draw() {
   const now = Date.now();
   const started = isStarted(game);
   const over = game.flagged !== null;
-  // Before the start, White is shown on the left if the two times are different
-  const white = started ? (isWhite(game, 0) ? 0 : 1) : game.left[0] !== game.left[1] ? 0 : null;
+  const white = whiteSide();
   const texts = [0, 1].map((p) => formatTime(timeLeft(game, p, now)));
   const long = texts.some((t) => t.length > 5);
   sides.forEach((el, p) => {
@@ -148,7 +148,7 @@ function draw() {
     setText(el.querySelector('.moves'), started ? `Moves: ${game.moves[p]}${end ? `/${end}` : ''}` : '');
     const king = el.querySelector('.king').classList;
     king.toggle('white', white === p);
-    king.toggle('black', white !== null && white !== p);
+    king.toggle('black', white !== p);
     presses[p].classList.toggle('down', started && game.turn !== p); // pressed last
     presses[p].classList.toggle('up', started && game.turn === p);
   });
@@ -156,6 +156,7 @@ function draw() {
   const running = isRunning(game);
   $('#play').disabled = !started || over;
   $('#play').setAttribute('aria-label', running ? 'Pause' : 'Continue');
+  $('#swap').hidden = running || over;
   $('#settings').disabled = running;
   $('#reset').disabled = running || !started;
   $('#sound').classList.toggle('off', !sound);
@@ -216,7 +217,10 @@ $('#play').onclick = () => {
 };
 $('#sound').onclick = () => { sound = !sound; wakeAudio(); click(0); changed(); };
 
-function startOver() { game = newGame(time); changed(); }
+$('#swap').onclick = () => { swapSides(game); changed(); };
+
+// White stays on the same side in the next game
+function startOver() { game = newGame(time, whiteSide()); changed(); }
 $('#reset').onclick = () => (game.flagged !== null ? startOver() : $('#reset-dialog').showModal());
 $('#reset-cancel').onclick = () => $('#reset-dialog').close();
 $('#reset-ok').onclick = () => { $('#reset-dialog').close(); startOver(); };

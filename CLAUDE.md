@@ -29,7 +29,8 @@ Public repo `dbugger85/chess-clock`, live at https://dbugger85.github.io/chess-c
 - **My times**: `own`, up to five time settings. `describe()` makes their names, and is also how doubles are found.
 - **Time setting**: `{ minutes: [White, Black], increment, method, advanced, parts }`. Both the simple and the tournament setting are remembered, and `advanced` says which one is used.
 - **Time** comes from `Date.now()`, never from counting ticks, so a slow or sleeping device can't make it wrong. `settle()` books the time used so far; `tick()` runs every 50 ms.
-- **First press**: starts the *other* player's time, with no move counted and no extra time. So whoever presses first is Black. White is assumed on the left until then, so `press()` swaps the two times if the left side presses first. Who is White is worked out by `isWhite()` from the turn and the move counts, not stored.
+- **First press**: starts the *other* player's time, with no move counted and no extra time. So whoever presses first is Black. Until then `white` in the game says which side is White, and `press()` swaps the two times if that side presses first. Who is White after that is worked out by `isWhite()` from the turn and the move counts.
+- **Swapping sides** (`#swap`, hidden while running and when a player is out of time): `swapSides()` mirrors the whole game. A new game keeps White on the same side.
 - **Pressing** counts on `pointerdown` (as the finger lands), not on `click`. A press after the time is up doesn't count.
 - **Saving**: `localStorage` key `chessclock` holds `{ time, sound, own, game }`, saved at every press, every second while running, and when the page is hidden. Reopening always comes back paused. Damaged saved data is ignored (`isTime`, `isGame`). `save()` can be where the time runs out, so it also announces it. In the background without closing, the clock keeps running.
 - **LCD**: `lcd()` draws seven-segment digits as SVG. There is room for hours on both sides if either has an hour or more, otherwise the digits are bigger.
@@ -57,5 +58,6 @@ Public repo `dbugger85/chess-clock`, live at https://dbugger85.github.io/chess-c
 - 2027-01-01: Everything a real tournament clock has: corrections and penalties in a paused game, Bronstein and delay, up to five parts, five own times. Left out because chess doesn't use them: byo-yomi (Go), counting up (Scrabble), and the cable to an electronic board. Also different: new time comes after the set move, not at 0.00, and both clocks always stop when one runs out
 - 2027-01-01: Ready-made World Rapid, World Blitz and Armageddon. Sources: FIDE's 2026 World Rapid and Blitz regulations (15+10, 3+2, and Appendix 2 for the sudden death game with bids) and Norway Chess 2026 (10 against 7 min, +1 sec from move 41)
 - 2027-01-01: The boxes for settings look like the digital clock too
+- 2027-01-01: White and Black can swap sides, before the game and when paused
 
 Not tried on a real iPhone or iPad by Claude: sound, vibration (Android), staying awake and installing there are only checked in Chromium or by reading the code.

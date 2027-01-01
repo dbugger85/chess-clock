@@ -10,12 +10,13 @@
 // - bronstein: given back after every move, but never more than you used
 // - delay: the clock waits that long before it starts counting down
 export const METHODS = ['fischer', 'bronstein', 'delay'];
-export function newGame({ minutes, increment, advanced, parts, method = 'fischer' }) {
+export function newGame({ minutes, increment, advanced, parts, method = 'fischer' }, white = 0) {
   const all = advanced ? structuredClone(parts) : [{ moves: 0, minutes: 0, increment }];
   const extra = method === 'delay' ? 0 : all[0].increment * 1000;
   return {
-    // ms left for the left and right side. Until the first press we guess that White is on the left
-    left: (advanced ? [parts[0].minutes, parts[0].black ?? parts[0].minutes] : minutes).map((m) => Math.round(m * 60000) + extra),
+    // ms left for the left and right side
+    left: (advanced ? [parts[0].minutes, parts[0].black ?? parts[0].minutes] : minutes).map((m) => Math.round(m * 60000) + extra)[white ? 'reverse' : 'slice'](),
+    white, // which side is White until the first press, then see isWhite()
     parts: all,
     method,
     spent: 0, // ms used on the move being played
@@ -38,7 +39,7 @@ export const isTime = (t) => !!t && isPair(t.minutes, (m) => m >= 1 && m <= 180 
   && (t.method === undefined || METHODS.includes(t.method))
   && (t.parts === undefined || (isParts(t.parts) && t.parts[0].minutes >= 1));
 export const isGame = (g) => !!g && isPair(g.left, isMs) && isPair(g.moves, isMs) && isParts(g.parts) && METHODS.includes(g.method) && isMs(g.spent) && isMs(g.bonus)
-  && isPlayer(g.turn) && isPlayer(g.flagged);
+  && isPlayer(g.turn) && isPlayer(g.flagged) && (g.white === 0 || g.white === 1);
 
 export const isRunning = (g) => g.since !== null;
 export const isStarted = (g) => g.turn !== null;
@@ -85,7 +86,7 @@ export function settle(g, now) {
 export function press(g, player, now) {
   if (g.flagged !== null) return false;
   if (!isStarted(g)) {
-    if (player === 0) g.left.reverse(); // Black is on the left after all
+    if (player === g.white) g.left.reverse(); // Black is on this side after all
     g.turn = 1 - player;
     g.since = now;
     return true;
@@ -107,7 +108,18 @@ export function press(g, player, now) {
 }
 
 // ---- Corrections, while the clock is paused ----
-export const isWhite = (g, player) => (g.moves[0] === g.moves[1] ? g.turn === player : g.turn !== player);
+// White moves first, so with equal moves it is White's turn
+export const isWhite = (g, player) => (!isStarted(g) ? g.white === player : g.moves[0] === g.moves[1] ? g.turn === player : g.turn !== player);
+
+// Everything on the left goes to the right, and the other way round
+export function swapSides(g) {
+  const other = (p) => (p === null ? null : 1 - p);
+  g.left.reverse();
+  g.moves.reverse();
+  g.turn = other(g.turn);
+  g.flagged = other(g.flagged);
+  g.white = other(g.white);
+}
 
 // Gives the turn to the other side. Their last press is taken back, with its move and
 // what it gave. If nobody has moved yet, the wrong side pressed first: the colours swap.

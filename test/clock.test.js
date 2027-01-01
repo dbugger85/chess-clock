@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, press, pause, resume, settle, timeLeft, isRunning, formatTime, isTime, isGame, partOf, delayLeft, corrected, isWhite } from '../clock.js';
+import { newGame, press, pause, resume, settle, timeLeft, isRunning, formatTime, isTime, isGame, partOf, delayLeft, corrected, isWhite, swapSides } from '../clock.js';
 
 const game = (o = {}) => newGame({ minutes: [5, 5], increment: 3, ...o });
 
@@ -169,6 +169,36 @@ test('Armageddon: less time for Black, and extra seconds from move 41', () => {
   press(g, 0, 0);
   assert.deepEqual(g.moves, [40, 40]);
   assert.deepEqual(g.left, [421000, 601000]);
+});
+
+test('White on the right: the times follow, whoever presses first', () => {
+  const t = { minutes: [10, 5], increment: 0 };
+  const g = newGame(t, 1);
+  assert.deepEqual(g.left, [300000, 600000]);
+  assert.equal(isWhite(g, 1), true);
+  press(g, 0, 0); // left is Black, as set
+  assert.deepEqual(g.left, [300000, 600000]);
+  assert.equal(isWhite(g, 1), true);
+  const h = newGame(t, 1);
+  press(h, 1, 0); // right is Black after all
+  assert.deepEqual(h.left, [600000, 300000]);
+  assert.equal(isWhite(h, 0), true);
+  assert.deepEqual(t.minutes, [10, 5]);
+});
+
+test('swapping sides moves everything, and twice changes nothing', () => {
+  const g = paused();
+  const c = structuredClone(g);
+  swapSides(c);
+  assert.deepEqual([c.left, c.moves, c.turn], [[g.left[1], g.left[0]], [1, 2], 0]);
+  assert.equal(isWhite(c, 1), isWhite(g, 0));
+  resume(c, 0);
+  assert.equal(press(c, 0, 1000), true);
+  assert.deepEqual(c.moves, [2, 2]);
+  const d = structuredClone(g);
+  swapSides(d);
+  swapSides(d);
+  assert.deepEqual(d, g);
 });
 
 test('time format', () => {

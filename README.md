@@ -9,8 +9,9 @@ A simple chess clock for iPad and phone. It looks like a real tournament clock: 
 ## How to use it
 
 1. Put the phone or iPad next to the board, sideways or upright
-2. Black presses their side of the white rocker, and White's time starts
-3. After each move, press your own side: it goes down and the other side comes up
+2. Check that White and Black are on the right sides: the outlined king is White. If not, tap the arrows (⇄) at the top of the screen
+3. Black presses their side of the white rocker, and White's time starts
+4. After each move, press your own side: it goes down and the other side comes up
 
 The side that is up is the one whose time is running. Only the white rocker counts as a press.
 
@@ -31,7 +32,7 @@ The screen at the top shows how the clock will start, and changes as you choose
 
 **Simple** is one time for the whole game. Choose one of 8 ready-made times, from 3 to 90 minutes, or set your own:
 
-- **White** and **Black**: 1 to 180 minutes each. They can be different, which is handy for a child against an adult. White is shown on the left until the first press. If the left side presses first, that side is Black and the two times swap places
+- **White** and **Black**: 1 to 180 minutes each. They can be different, which is handy for a child against an adult. The times follow the colours when you swap sides. If White's side presses first, that side becomes Black
 - **Extra per move:** 0 to 60 seconds for every move. As on real clocks, the first move gets them too, so 3 min +2 sec starts at 3.02
 
 **Tournament** has the official times, and can split the game into up to five parts. Choose a ready-made one or change it yourself:
@@ -61,6 +62,10 @@ In Armageddon, Black wins if the game is a draw. Set Black's bid with the minute
 **My times** keeps up to five of your own: set a time and tap **Save this time**.
 
 Hold − or + to go faster.
+
+### Swapping sides
+
+The arrows (⇄) at the top of the screen swap White and Black. They show before the game and when it's paused. In a paused game everything moves to the other side: times, moves and turn. Use it if you turn the clock round or move it to the other side of the board. Tap again to swap back. White stays on the same side when you start over
 
 ### Correcting the clock during a game
 
