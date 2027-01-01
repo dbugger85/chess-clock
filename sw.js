@@ -1,7 +1,7 @@
 // Lets the app open without internet: network first, and the saved copy if
 // that fails or takes over 3 seconds. Always asks if there is a newer file, so
 // old and new files never mix after an update.
-const CACHE = 'chessclock-v6';
+const CACHE = 'chessclock-v7';
 const FILES = ['./', './index.html', './style.css', './app.js', './clock.js', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 

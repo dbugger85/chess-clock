@@ -27,6 +27,8 @@ Pause the game before you set the time or start over: those buttons are off whil
 
 ### Setting the time
 
+The screen at the top shows how the clock will start, and changes as you choose
+
 **Simple** is one time for the whole game. Choose one of 8 ready-made times, from 3 to 90 minutes, or set your own:
 
 - **White** and **Black**: 1 to 180 minutes each. They can be different, which is handy for a child against an adult. White is shown on the left until the first press. If the left side presses first, that side is Black and the two times swap places

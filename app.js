@@ -98,6 +98,18 @@ async function keepAwake() {
 // LCD digits made of seven segments, like the real clock: 1:23.07 and 54.30
 const SEGMENTS = ['M8 4H52', 'M56 8V46', 'M56 54V92', 'M8 96H52', 'M4 54V92', 'M4 8V46', 'M8 50H52'];
 const DIGITS = ['012345', '12', '01346', '01236', '1256', '02356', '023456', '012', '0123456', '012356'];
+const digit = (d, x) => `<g transform="translate(${x} 0)">${SEGMENTS.map((s, n) => `<path d="${s}"${d !== undefined && DIGITS[d].includes(n) ? '' : ' class="ghost"'}/>`).join('')}</g>`;
+// Puts a time on a screen, if it isn't there already
+function showTime(svg, text, long, label) {
+  if (svg.dataset.text === text + long) return;
+  svg.dataset.text = text + long;
+  const { html, box } = lcd(text, long);
+  svg.setAttribute('viewBox', box);
+  svg.setAttribute('aria-label', label);
+  svg.innerHTML = html;
+}
+// A small display with room for three digits, for the numbers in the boxes
+const smallLcd = (n) => `<svg class="time" viewBox="-2 -4 232 108" aria-hidden="true"><g transform="translate(14 0) skewX(-7)">${[0, 1, 2].map((i) => digit(String(n).padStart(3)[i].trim() || undefined, i * 74)).join('')}</g></svg>`;
 function lcd(text, long) { // long: make room for hours
   const slots = long ? 5 : 4;
   const clean = text.replace(/:/g, '');
@@ -105,9 +117,7 @@ function lcd(text, long) { // long: make room for hours
   let x = 0;
   let out = '';
   for (let i = 0; i < slots; i++) {
-    const d = clean[at(i)];
-    const on = d === undefined ? '' : DIGITS[d];
-    out += `<g transform="translate(${x} 0)">${SEGMENTS.map((s, n) => `<path d="${s}"${on.includes(n) ? '' : ' class="ghost"'}/>`).join('')}</g>`;
+    out += digit(clean[at(i)], x);
     x += 74;
     if (i === slots - 3) { // before the seconds: a dot
       out += `<path d="M${x - 1} 96h9"/>`;
@@ -129,14 +139,7 @@ function draw() {
   const texts = [0, 1].map((p) => formatTime(timeLeft(game, p, now)));
   const long = texts.some((t) => t.length > 5);
   sides.forEach((el, p) => {
-    const timeEl = el.querySelector('.time');
-    if (timeEl.dataset.text !== texts[p] + long) {
-      timeEl.dataset.text = texts[p] + long;
-      const { html, box } = lcd(texts[p], long);
-      timeEl.setAttribute('viewBox', box);
-      timeEl.setAttribute('aria-label', `${p ? 'Right' : 'Left'} side: ${texts[p]}`);
-      timeEl.innerHTML = html;
-    }
+    showTime(el.querySelector('.time'), texts[p], long, `${p ? 'Right' : 'Left'} side: ${texts[p]}`);
     const { part: { increment }, end } = partOf(game, p);
     el.classList.toggle('out', game.flagged === p);
     setText(el.querySelector('.mode'), game.flagged === p ? 'OUT OF TIME' : increment ? modeText(p, increment, now) : '');
@@ -160,8 +163,9 @@ function draw() {
 }
 function modeText(p, increment, now) {
   if (game.method === 'delay') return `DELAY ${Math.ceil(delayLeft(game, p, now) / 1000)}`;
-  return game.method === 'bronstein' ? `BRONST ${increment}` : `FISCH +${increment}`;
+  return modeName(game.method, increment);
 }
+const modeName = (method, sec) => ({ fischer: `FISCH +${sec}`, bronstein: `BRONST ${sec}`, delay: `DELAY ${sec}` })[method];
 function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
 
 // ---- The clock ticking ----
@@ -244,7 +248,12 @@ function stepper(name, unit, get, set) {
   };
   const output = document.createElement('output');
   el.append(button('−', -1, 'less'), output, button('+', 1, 'more'));
-  el.update = () => setText(output, `${get()} ${unit}`);
+  el.update = () => {
+    const text = `${get()} ${unit}`;
+    if (output.dataset.text === text) return;
+    output.dataset.text = text;
+    output.innerHTML = `<span class="hidden">${text}</span>${smallLcd(get())}<small aria-hidden="true" data-unit="${unit}"></small>`;
+  };
   return el;
 }
 function row(name, ...rest) {
@@ -364,6 +373,15 @@ function drawDraft() {
   document.querySelectorAll('#time-dialog .stepper').forEach((el) => el.update());
   document.querySelectorAll('#methods button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.method === draft.method));
   setText($('#method-info'), METHOD_INFO[draft.method][1]);
+  // The screen on top shows how the clock will start
+  const first = newGame(draft);
+  const texts = first.left.map(formatTime);
+  const long = texts.some((t) => t.length > 5);
+  const { increment } = first.parts[0];
+  [...$('#preview').children].forEach((el, p) => {
+    showTime(el.querySelector('.time'), texts[p], long, `${p ? 'Black' : 'White'} starts with ${texts[p]}`);
+    setText(el.querySelector('.mode'), increment ? modeName(draft.method, increment) : '');
+  });
   drawOwn();
   [...$('#presets').children].forEach((b, i) => {
     const [min, inc] = PRESETS[i];
@@ -386,7 +404,7 @@ $('#settings').onclick = () => {
   drawDraft();
   setText($('#time-ok'), isStarted(game) ? 'Start new game' : 'Use this time');
   $('#time-dialog').showModal();
-  $('#time-dialog').scrollTop = 0;
+  $('#time-dialog .scroll').scrollTop = 0;
 };
 $('#time-cancel').onclick = () => $('#time-dialog').close();
 $('#time-ok').onclick = () => { time = draft; $('#time-dialog').close(); startOver(); };
@@ -414,7 +432,8 @@ const colour = (g, p) => (isWhite(g, p) ? 'White' : 'Black');
 function drawFix() {
   const g = fixed();
   setText($('#fix-title'), `${colour(g, fix.player)}, ${sideName(fix.player)} side`);
-  setText($('#fix-time'), formatTime(g.left[fix.player]));
+  const text = formatTime(g.left[fix.player]);
+  showTime($('#fix-time'), text, text.length > 5, text);
   document.querySelectorAll('#fix-dialog .stepper').forEach((el) => el.update());
   document.querySelectorAll('#fix-turn button').forEach((b, p) => b.setAttribute('aria-pressed', g.turn === p));
   const other = 1 - game.turn;
@@ -430,7 +449,7 @@ document.querySelectorAll('.edit').forEach((b, player) => {
     redraw = drawFix;
     drawFix();
     $('#fix-dialog').showModal();
-    $('#fix-dialog').scrollTop = 0;
+    $('#fix-dialog .scroll').scrollTop = 0;
   };
 });
 document.querySelectorAll('#fix-penalty button').forEach((b) => { b.onclick = () => { addTime(Number(b.dataset.sec)); drawFix(); }; });

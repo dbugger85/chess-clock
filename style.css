@@ -62,75 +62,101 @@ nav svg { height: 56%; max-height: 36px; fill: none; stroke: currentColor; strok
   .rocker { flex-basis: 42%; }
 }
 
-dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100% - 24px); overflow-y: auto; margin: auto; padding: 20px;
-  border: 1px solid #4b4e54; border-radius: 20px; background: #2b2d31; color: var(--white); touch-action: pan-y; }
-dialog::backdrop { background: #0009; }
-h2 { margin: 0 0 14px; font-size: 22px; line-height: 1.2; }
-p { margin: 0 0 18px; color: #b9bdc2; }
+/* ---- The boxes look like the clock: red case, dark front, a screen on top and
+   dark keys. What is chosen lights up like the screen ---- */
+:root { --lit: linear-gradient(115deg, #c4d3cc 0 46%, #b9cac2 46.2% 62%, #aebfb7 62.2%); --key: linear-gradient(#4b4f55, #303337); --dim: #b6babf; }
+dialog { width: min(460px, calc(100vw - 16px)); max-width: none; max-height: calc(100% - 16px); margin: auto; padding: 10px; border: 0; border-radius: 22px; overflow: hidden;
+  background: linear-gradient(#dd2c49, var(--red) 12%, #c41a36 88%, #9c1229); color: var(--white); box-shadow: 0 18px 50px #000a; }
+dialog[open] { display: flex; }
+dialog::backdrop { background: #000b; }
+.front { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 14px; border-radius: 13px;
+  background: linear-gradient(#232528, #2f3236); box-shadow: inset 0 3px 6px #000a; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; margin: 0 -6px; padding: 12px 6px 4px; }
+h2 { margin: 0 0 12px; font-size: 20px; line-height: 1.2; }
+h3 { margin: 14px 0 0; font-size: 16px; }
+.part-top h3 { margin: 0; }
+p { margin: 0 0 14px; color: var(--dim); }
+ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin-bottom: 10px; }
+[hidden] { display: none !important; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.screen { flex: none; display: grid; grid-template-columns: 1fr 1fr; color: var(--ink); background: var(--lit); border-radius: 4px; box-shadow: inset 0 3px 7px #0007, 0 1px 0 #ffffff1c; }
+.screen > div { min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 5px 10px; }
+.screen span { height: 18px; font-size: 12px; line-height: 18px; white-space: nowrap; }
+.screen .who { font-style: italic; }
+.screen .time { flex: none; width: 100%; height: 54px; }
+.screen.one { display: block; padding: 12px; }
+
+.scroll button, .actions button { border-radius: 8px; background: var(--key); box-shadow: inset 0 1px 0 #ffffff2e, 0 2px 0 #0b0c0d; }
+.scroll button:active, .actions button:active { background: #292c30; box-shadow: inset 0 2px 4px #0009; }
+.scroll .chosen, .scroll [aria-pressed="true"] { background: var(--lit); color: var(--ink); box-shadow: inset 0 2px 5px #0006; }
 #presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-#presets button { height: 60px; border-radius: 12px; background: #45484e; line-height: 1.2; white-space: nowrap; }
-#presets b { display: block; font-size: 18px; }
-#presets small { font-size: 13px; color: #b9bdc2; }
-#presets .chosen { background: var(--red); color: #fff; }
-#presets .chosen small { color: #ffe0e4; }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 16px; background: #1a1b1e; }
-.tabs button { height: 48px; border-radius: 12px; font-weight: 600; color: #b9bdc2; }
-.tabs [aria-pressed="true"] { background: #55595f; color: #fff; }
-#tournaments { display: grid; gap: 8px; margin-bottom: 14px; }
-#tournaments button { padding: 10px 14px; border-radius: 12px; background: #45484e; text-align: left; line-height: 1.3; }
-#tournaments b { display: block; }
-#tournaments small { font-size: 14px; color: #d0d3d7; }
-#tournaments .chosen { background: var(--red); }
-#tournaments .chosen small { color: #ffe0e4; }
-#parts section { margin-bottom: 10px; padding: 0 12px; border-radius: 14px; background: #35383d; }
-.part-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
-h3 { margin: 0; font-size: 17px; }
-.part-top button { height: 48px; padding: 0 4px; color: #ffb3bf; }
-.wide { width: 100%; height: 48px; margin-bottom: 14px; border-radius: 14px; background: #45484e; font-weight: 600; }
-.wide:disabled { color: #9a9ea4; cursor: default; }
+#presets button { height: 58px; line-height: 1.2; white-space: nowrap; }
+#presets b { display: block; font-size: 17px; }
+#presets small, #tournaments small { font-size: 13px; color: var(--dim); }
+#presets .chosen small, #tournaments .chosen small { color: #33403f; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; margin-bottom: 14px; border-radius: 10px; background: #0c0d0e; }
 .tabs.three { grid-template-columns: repeat(3, 1fr); margin: 8px 0; }
+.tabs button { height: 48px; font-weight: 600; }
+#tournaments { display: grid; gap: 8px; margin-bottom: 14px; }
+#tournaments button { padding: 9px 12px; text-align: left; line-height: 1.3; }
+#tournaments b { display: block; }
+#parts section { margin-bottom: 10px; padding: 0 10px; border: 1px solid #4b4e54; border-radius: 10px; }
+.part-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+.scroll .part-top button, .scroll .remove { height: 48px; padding: 0 8px; background: none; box-shadow: none; color: #ffb3bf; }
+.wide { width: 100%; height: 48px; margin-bottom: 14px; font-weight: 600; }
+.wide:disabled { color: #9a9ea4; cursor: default; }
 #method-info { min-height: 2.7em; }
 #own { margin-top: 8px; }
-#own div { display: flex; gap: 8px; margin-bottom: 8px; }
-#own .use { flex: 1; min-height: 48px; padding: 6px 14px; border-radius: 12px; background: #45484e; text-align: left; }
-#own .chosen { background: var(--red); }
-#own .remove { padding: 0 8px; min-height: 48px; color: #ffb3bf; }
+#own div { display: flex; gap: 6px; margin-bottom: 8px; }
+#own .use { flex: 1; min-height: 48px; padding: 6px 12px; text-align: left; }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 60px; border-top: 1px solid #44474c; }
+.row > span { line-height: 1.2; }
+#install { height: 48px; padding: 0 18px; font-weight: 600; white-space: nowrap; }
+.stepper { flex: none; display: flex; align-items: center; gap: 5px; }
+.stepper button { width: 48px; height: 48px; font-size: 26px; line-height: 1; touch-action: none; }
+.stepper output { position: relative; width: 92px; height: 44px; display: flex; align-items: flex-end; gap: 3px; padding: 7px 5px 7px 4px; color: var(--ink); background: var(--lit); border-radius: 4px; box-shadow: inset 0 2px 5px #0007; }
+.stepper .time { flex: 1; height: 100%; }
+.stepper .time path { stroke-width: 11; }
+.stepper small { width: 23px; font-size: 12px; line-height: 1; }
+.stepper small::after { content: attr(data-unit); }
+.stepper small[data-unit=""] { display: none; }
+
+#fix-penalty { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+#fix-penalty button { height: 50px; font-weight: 600; white-space: nowrap; }
+#fix-turn { width: 200px; margin: 6px 0; }
+#fix-note { margin: 4px 0 0; min-height: 2.7em; }
+
+.actions { flex: none; display: flex; gap: 8px; margin-top: 12px; }
+.actions button { flex: 1; height: 52px; font-weight: 600; white-space: nowrap; }
+.actions .main { background: linear-gradient(#e63d58, #b81732); }
+.actions .main:active { background: #a3142c; }
 
 /* Correcting a paused game */
 .side { position: relative; }
 .edit { position: absolute; z-index: 1; inset: 0; }
 .edit svg { position: absolute; top: 4px; right: 5px; width: clamp(16px, 4vmin, 30px); fill: none; stroke: currentColor; stroke-width: 2; }
-#fix-time { font-size: 46px; font-weight: 700; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
-#fix-penalty { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
-#fix-penalty button { height: 52px; border-radius: 14px; background: #45484e; font-weight: 600; white-space: nowrap; }
-#fix-turn { width: 200px; margin: 6px 0; }
-#fix-note { margin: 4px 0 0; min-height: 2.7em; }
-.row { display: flex; align-items: center; justify-content: space-between; min-height: 58px; border-top: 1px solid #4b4e54; }
-#install { height: 48px; padding: 0 18px; border-radius: 24px; background: #45484e; font-weight: 600; white-space: nowrap; }
-ol { margin: 0 0 14px; padding-left: 24px; }
-li { margin-bottom: 10px; }
-[hidden] { display: none !important; }
-.stepper { display: flex; align-items: center; }
-.stepper button { width: 48px; height: 48px; border-radius: 50%; background: #45484e; font-size: 26px; line-height: 1; touch-action: none; }
-.stepper output { width: 82px; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.actions { display: flex; gap: 10px; margin-top: 14px; }
-.actions button { flex: 1; height: 52px; border-radius: 14px; background: #45484e; font-weight: 600; white-space: nowrap; }
-.actions .main { background: var(--red); color: #fff; }
-@media (prefers-reduced-motion: reduce) { .press::before { transition: none; } }
 
-/* Cancel and OK stay in view when the box has to scroll (phone sideways) */
-#time-dialog, #fix-dialog { padding-bottom: 0; }
-#time-dialog .actions, #fix-dialog .actions { position: sticky; bottom: 0; margin-top: 0; padding: 12px 0 16px; background: #2b2d31; }
-.row > span { white-space: nowrap; }
-#parts .row > span { white-space: normal; line-height: 1.2; }
-#parts .stepper { flex: none; }
-#parts .stepper output { width: 70px; }
+@media (prefers-reduced-motion: reduce) { .press::before { transition: none; } }
 @media (max-width: 374px) {
-  dialog { padding: 14px; font-size: 15px; }
+  dialog { padding: 7px; font-size: 15px; }
+  .front { padding: 10px; }
   #presets { gap: 6px; }
   #presets b { font-size: 15px; }
   #presets small { font-size: 12px; }
-  .stepper output, #parts .stepper output { width: 58px; }
+  .stepper output { width: 80px; }
+}
+/* Phone sideways: the screen and the main keys to the left, the choices to the right */
+@media (orientation: landscape) and (max-height: 500px) {
+  #time-dialog, #fix-dialog { width: min(800px, calc(100vw - 16px)); }
+  #time-dialog .front, #fix-dialog .front { display: grid; grid-template: "title scroll" auto "screen scroll" auto "keys scroll" 1fr / minmax(0, 2fr) minmax(0, 3fr); column-gap: 14px; }
+  #time-dialog .scroll, #fix-dialog .scroll { grid-area: scroll; padding-top: 0; }
+  #time-dialog .actions, #fix-dialog .actions { align-self: end; }
+}
+@media (orientation: landscape) and (max-width: 700px) and (max-height: 500px) {
+  .actions button { flex: auto; padding: 0 8px; font-size: 15px; }
 }
 
 /* Phone sideways: little height, so the digits get more of it */

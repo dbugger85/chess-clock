@@ -49,7 +49,10 @@
 </main>
 
 <dialog id="time-dialog" aria-labelledby="time-title">
+<div class="front">
   <h2 id="time-title">Set the time</h2>
+  <div class="screen" id="preview"><div><span class="mode"></span><svg class="time" role="img"></svg><span class="who">White</span></div><div><span class="mode"></span><svg class="time" role="img"></svg><span class="who">Black</span></div></div>
+  <div class="scroll">
   <div class="tabs"><button id="tab-simple">Simple</button><button id="tab-advanced">Tournament</button></div>
   <div id="simple"><div id="presets"></div></div>
   <div id="advanced">
@@ -64,30 +67,40 @@
   <div id="own"></div>
   <button id="save-own" class="wide">Save this time</button>
   <div class="row" id="install-row"><span>Use it as an app</span><button id="install">Install app</button></div>
+  </div>
   <div class="actions"><button id="time-cancel">Cancel</button><button id="time-ok" class="main">Use this time</button></div>
+</div>
 </dialog>
 
 <dialog id="fix-dialog" aria-labelledby="fix-title">
+<div class="front">
   <h2 id="fix-title"></h2>
-  <div id="fix-time"></div>
+  <div class="screen one"><svg class="time" id="fix-time" role="img"></svg></div>
+  <div class="scroll">
   <div id="fix-penalty"><button data-sec="60">1 min extra</button><button data-sec="120">2 min extra</button></div>
   <div id="fix-rows"></div>
   <div class="row"><span>Turn</span><div class="tabs" id="fix-turn"><button>Left</button><button>Right</button></div></div>
   <p id="fix-note" role="status"></p>
+  </div>
   <div class="actions"><button id="fix-cancel">Cancel</button><button id="fix-ok" class="main">Save</button></div>
+</div>
 </dialog>
 
 <dialog id="install-dialog" aria-labelledby="install-title">
+<div class="front">
   <h2 id="install-title">Install app</h2>
   <ol id="install-steps"></ol>
   <p>It opens full screen and works without internet</p>
   <div class="actions"><button id="install-ok" class="main">Got it</button></div>
+</div>
 </dialog>
 
 <dialog id="reset-dialog" aria-labelledby="reset-title">
+<div class="front">
   <h2 id="reset-title">Start over?</h2>
   <p>Both clocks go back to the full time</p>
   <div class="actions"><button id="reset-cancel">Keep playing</button><button id="reset-ok" class="main">Start over</button></div>
+</div>
 </dialog>
 <script type="module" src="app.js"></script>
 </body>

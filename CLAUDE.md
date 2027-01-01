@@ -33,6 +33,7 @@ Public repo `dbugger85/chess-clock`, live at https://dbugger85.github.io/chess-c
 - **Pressing** counts on `pointerdown` (as the finger lands), not on `click`. A press after the time is up doesn't count.
 - **Saving**: `localStorage` key `chessclock` holds `{ time, sound, own, game }`, saved at every press, every second while running, and when the page is hidden. Reopening always comes back paused. Damaged saved data is ignored (`isTime`, `isGame`). `save()` can be where the time runs out, so it also announces it. In the background without closing, the clock keeps running.
 - **LCD**: `lcd()` draws seven-segment digits as SVG. There is room for hours on both sides if either has an hour or more, otherwise the digits are bigger.
+- **Boxes** look like the clock: a red case (`dialog`), a dark front (`.front`), a `.screen` on top that shows the result (`showTime()`), choices in `.scroll`, dark keys, and small displays for numbers (`smallLcd()`, with the same text hidden for screen readers). What is chosen lights up like the screen (`--lit`); red is only for the main key. On a sideways phone the screen and main keys are to the left
 - **Rocker**: `.up` and `.down` tilt the halves with `skewY`. Neither is set before the start.
 - **Sound** is Web Audio, no files. iPhone and iPad allow it only once a finger is lifted, so `wakeAudio()` also runs on `pointerup`. While it's asleep, beeps are skipped so they don't pile up.
 - **Vibration**: `buzz()` at every press that counts, also with the sound off. Browsers refuse it until a finger has been lifted once, so the first one comes then. Safari has no vibration for web pages.
@@ -55,5 +56,6 @@ Public repo `dbugger85/chess-clock`, live at https://dbugger85.github.io/chess-c
 - 2027-01-01: White and Black instead of Player 1 and 2 in the time box, tournament times where the extra seconds can start after a certain move, and a small vibration at every press
 - 2027-01-01: Everything a real tournament clock has: corrections and penalties in a paused game, Bronstein and delay, up to five parts, five own times. Left out because chess doesn't use them: byo-yomi (Go), counting up (Scrabble), and the cable to an electronic board. Also different: new time comes after the set move, not at 0.00, and both clocks always stop when one runs out
 - 2027-01-01: Ready-made World Rapid, World Blitz and Armageddon. Sources: FIDE's 2026 World Rapid and Blitz regulations (15+10, 3+2, and Appendix 2 for the sudden death game with bids) and Norway Chess 2026 (10 against 7 min, +1 sec from move 41)
+- 2027-01-01: The boxes for settings look like the digital clock too
 
 Not tried on a real iPhone or iPad by Claude: sound, vibration (Android), staying awake and installing there are only checked in Chromium or by reading the code.
